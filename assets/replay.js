@@ -1,0 +1,78 @@
+"use strict";
+(() => {
+  const events = window.PLATON_EVENTS;
+  const $ = id => document.getElementById(id);
+  const screen = $("screen"), bubble = $("bubble");
+  const pauseAtNote = $("pause-at-note"), speed = $("speed"), notes = $("notes");
+  let index=0, chars=0, timer=null, playing=false, noteShown=false;
+  $("seek").max=events.length-1;
+  const stop=()=>{clearTimeout(timer);timer=null;playing=false;$("play").textContent="再生";};
+  let scrollFrame=null, scrollStart=null, scrollFrom=0, scrollTarget=0;
+  function followScroll(smooth){
+    scrollTarget=Math.max(0,screen.scrollHeight-screen.clientHeight);
+    if(!smooth){
+      if(scrollFrame!==null)cancelAnimationFrame(scrollFrame);
+      scrollFrame=null;scrollStart=null;screen.scrollTop=scrollTarget;return;
+    }
+    if(scrollFrame!==null)return;
+    if(Math.abs(screen.scrollTop-scrollTarget)<1){screen.scrollTop=scrollTarget;return;}
+    scrollFrom=screen.scrollTop;scrollStart=null;
+    const step=now=>{
+      if(scrollStart===null)scrollStart=now;
+      const t=Math.min(1,(now-scrollStart)/300);
+      screen.scrollTop=scrollFrom+(scrollTarget-scrollFrom)*(1-Math.pow(1-t,3));
+      if(t<1){scrollFrame=requestAnimationFrame(step);}
+      else{scrollFrame=null;scrollStart=null;}
+    };
+    scrollFrame=requestAnimationFrame(step);
+  }
+  function render(smooth=true){
+    const top=screen.scrollTop;
+    screen.replaceChildren();
+    for(let i=0;i<=index;i++){
+      const e=events[i], head=document.createElement("div"), line=document.createElement("div");
+      head.className="speaker"; head.textContent=e.speaker;
+      line.className="line"; line.textContent=i===index?Array.from(e.text).slice(0,chars).join(""):e.text;
+      if(i<index){head.classList.add("past");line.classList.add("past");}
+      screen.append(head,line);
+    }
+    const e=events[index];
+    bubble.hidden=!(notes.checked&&noteShown&&e.commentary);
+    bubble.textContent=bubble.hidden?"":"解説： "+e.commentary;
+    $("seek").value=index;$("count").textContent=(index+1)+" / "+events.length;
+    $("prev").disabled=index===0;$("next").disabled=index===events.length-1;
+    screen.scrollTop=top;
+    followScroll(smooth);
+  }
+  function jump(i,complete=true,smooth=false){
+    stop();index=Math.max(0,Math.min(events.length-1,i));
+    chars=complete?Array.from(events[index].text).length:0;noteShown=complete;render(smooth);
+  }
+  function later(fn,ms){timer=setTimeout(fn,ms/Number(speed.value));}
+  function advance(){
+    if(index===events.length-1){stop();return;}
+    index++;chars=0;noteShown=false;render();tick();
+  }
+  function tick(){
+    if(!playing)return;
+    const e=events[index], length=Array.from(e.text).length;
+    if(chars<length){chars=Math.min(length,chars+2);render();later(tick,22);return;}
+    if(!noteShown&&notes.checked&&e.commentary){
+      noteShown=true;render();
+      if(pauseAtNote.checked){stop();return;}
+      later(advance,Math.max(1800,e.commentary.length*80));return;
+    }
+    later(advance,500);
+  }
+  $("play").onclick=()=>{
+    if(playing){stop();return;}
+    if(index===events.length-1&&chars===Array.from(events[index].text).length)jump(0,false);
+    playing=true;$("play").textContent="停止";tick();
+  };
+  $("reset").onclick=()=>jump(0,false);
+  $("prev").onclick=()=>jump(index-1,true,true);
+  $("next").onclick=()=>jump(index+1,true,true);
+  $("seek").oninput=e=>jump(Number(e.target.value));
+  notes.onchange=()=>render();
+  jump(0,false);
+})();
