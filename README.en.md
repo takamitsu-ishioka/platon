@@ -2,22 +2,44 @@
 
 [日本語](README.md)  
 
-PLATON is a tool for making static web pages that stream the logs of conversations or work as plain text, pause at key points, and show explanations in speech bubbles.  
+PLATON is a tool for making static web pages that stream the log of a conversation or a piece of work as text, pause at key points, and show commentary in speech bubbles.  
 No video and no server are needed. The finished page works just by opening `index.html` in a browser.  
 
 - Demo: https://takamitsu-ishioka.github.io/survival-strategy/platon/  
-- How it came about (note article): "PLATON - A 'Moving View' of Reasoning"  
+- How it came about (article on note): "PLATON - A 'Moving View' of Reasoning"  
 
-## Concept
+## Approach
 
-- PLATON is for showing the process of reasoning. It makes observable not only the conclusions but also the discarded ideas, the moments when premises were overturned, and the paths that were backtracked  
-- It is one of the views of LLint (a tool for handling natural-language propositions and logical structures). Static writing, such as a note article, amounts to a "PLATON that does not move"  
-- Responsibilities are separated. The AI writes the summary, selects the turning points, and writes the explanations. Fixed components handle the playback engine, the appearance, the assembly of the HTML and ZIP, and the data validation  
+- PLATON is for showing the process of reasoning. It makes observable not only the conclusions, but also the discarded ideas, the moments when premises were overturned, and the paths that were retraced  
+- It is one of the views of LLint (a tool for handling natural-language propositions and logical structure). A static text such as a note article corresponds to a "PLATON that does not move"  
+- Responsibilities are separated. The AI writes the summary, selects the turning points, and writes the commentary. Fixed components handle the playback engine, the appearance, the assembly of the HTML and ZIP, and data validation  
+
+## Usage
+
+```
+python3 scripts/build.py <input.json> <output.zip>   # Create a ZIP of the static page
+python3 -B scripts/inline.py <input.json>            # Output HTML for inline playback to stdout
+```
+
+The format of the input JSON is described in [references/exchange.md](references/exchange.md). It runs with the Python standard library alone.  
+
+## Structure
+
+The top level of this repository is, as it is, in the form of a ChatGPT skill.  
+
+| Location | Contents |
+|---|---|
+| `SKILL.md`, `agents/openai.yaml` | The skill's description and registration information |
+| `references/` | The data format (exchange.md) and the inline playback procedure (inline.md) |
+| `scripts/` | `build.py` (creates the ZIP, including data validation), `inline.py` (creates the HTML for inline use) |
+| `assets/` | Fixed playback components (HTML template, `replay.js`, `style.css`, icons) |
 
 ## Status
 
-Work has only just begun. The components, originally created as a ChatGPT skill, will be moved here.  
-This repository is the canonical source of PLATON ([AGENTS.md](AGENTS.md)).  
+This repository is the canonical source of PLATON ([AGENTS.md](AGENTS.md)). The ChatGPT skill is a copy made from it.  
+On 2026-12-15, the components of the ChatGPT skill were moved here without modification.  
+
+Known discrepancy: the "Fixed player" section of `SKILL.md` and `references/inline.md` still contain descriptions of three modes (auto, semi-auto, and manual) that have been discontinued. The current playback component switches using the "Pause at commentary" checkbox.  
 
 ## Terms of Use
 

@@ -14,10 +14,32 @@ PLATON は、対話や作業のログを文字のまま流し、要所で止め�
 - LLint（自然言語の命題と論理構造を扱う道具）のビューのひとつ。note のような静的な文章は「動かない PLATON」にあたる  
 - 責務を分ける。要約・転換点の選択・解説は AI が書く。再生エンジン・見た目・HTML と ZIP の組み立て・データの検査は、固定した部品が受け持つ  
 
+## 使い方
+
+```
+python3 scripts/build.py <input.json> <output.zip>   # 静的ページの ZIP を作る
+python3 -B scripts/inline.py <input.json>            # インライン再生用の HTML を stdout に出す
+```
+
+入力 JSON の形式は [references/exchange.md](references/exchange.md) にあります。Python の標準ライブラリだけで動きます。  
+
+## 構成
+
+このリポジトリの直下が、そのまま ChatGPT のスキルの形になっています。  
+
+| 場所 | 中身 |
+|---|---|
+| `SKILL.md`、`agents/openai.yaml` | スキルの説明書きと登録情報 |
+| `references/` | データの形式（exchange.md）とインライン再生の手順（inline.md） |
+| `scripts/` | `build.py`（ZIP を作る。データの検査を含む）、`inline.py`（インライン用 HTML を作る） |
+| `assets/` | 固定の再生部品（HTML テンプレート、`replay.js`、`style.css`、アイコン） |
+
 ## 状態
 
-作り始めたところです。部品は、ChatGPT のスキルとして作ったものをここへ移します。  
-このリポジトリが PLATON の正本です（[AGENTS.md](AGENTS.md)）。  
+このリポジトリが PLATON の正本です（[AGENTS.md](AGENTS.md)）。ChatGPT のスキルは、ここから作る写しです。  
+2026-12-15 に、ChatGPT のスキルの部品を改変せずに移しました。  
+
+既知の食い違い: `SKILL.md` の「Fixed player」の節と `references/inline.md` に、廃止した 3 つのモード（オート・セミオート・手動）の説明が残っています。いまの再生部品は「解説で一時停止」のチェックで切り替えます。  
 
 ## 利用条件
 
