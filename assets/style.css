@@ -2,4 +2,4 @@
 #screen .past{opacity:.65}
 #screen{overflow-anchor:none}
 .group{display:flex;gap:4px}.controls .group+.group{margin-left:12px}.group button{min-width:2.6em;line-height:1.2}
-fieldset.box{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0;padding:2px 12px 8px;border:1px solid var(--line);border-radius:8px}fieldset.box legend{padding:0 4px;font-size:.8rem;color:var(--sub)}fieldset.box label{display:inline-flex;gap:4px;align-items:center}
+fieldset.box{display:flex;gap:6px 28px;align-items:center;flex-wrap:wrap;margin:0;padding:2px 12px 8px;border:1px solid var(--line);border-radius:8px}fieldset.box legend{padding:0 4px;font-size:.8rem;color:var(--sub)}fieldset.box label{display:inline-flex;gap:4px;align-items:center}
