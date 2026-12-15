@@ -2,6 +2,7 @@
 
 [日本語](README.md)  
 
+Explanation (map of the JibunDev systems, in Japanese): [https://takamitsu-ishioka.github.io/systems/platon.html](https://takamitsu-ishioka.github.io/systems/platon.html)  
 PLATON is a tool for making static web pages that stream the log of a conversation or a piece of work as text, pause at key points, and show commentary in speech bubbles.  
 Optional PNG and SVG diagrams/images attached to an event appear both in playback and in the static transcript.  
 No video and no server are needed. The finished page works just by opening `index.html` in a browser.  

@@ -2,6 +2,7 @@
 
 [English](README.en.md)  
 
+解説（JibunDev の系の地図）: [https://takamitsu-ishioka.github.io/systems/platon.html](https://takamitsu-ishioka.github.io/systems/platon.html)  
 PLATON は、対話や作業のログを文字のまま流し、要所で止めて、フキダシで解説を出す静的な Web ページを作る道具です。  
 発言には PNG や SVG の図・画像を同梱でき、再生中と静的な対話メモの両方で表示されます。  
 動画も、サーバーも要りません。できたページは、ブラウザで `index.html` を開くだけで動きます。  
