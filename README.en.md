@@ -40,7 +40,6 @@ This repository is the canonical source of PLATON ([AGENTS.md](AGENTS.md)). The 
 On 2026-12-15, the components of the ChatGPT skill were moved here without modification.  
 
 The control buttons are split into three groups by kind. ⏮ goes back to the start, ▶/⏸ plays continuously or pauses, and ❮/❯ steps back or forward one event at a time. Hovering over a button shows its name. The settings are split into two framed groups, "解説" (commentary) and "速度" (speed). In the commentary group you choose whether to show commentary and whether to pause when commentary appears (on 2026-12-15 this replaced the three modes: auto, semi-auto and manual).  
-Known inconsistency: SKILL.md and references/inline.md still use the previous name (the "解説で一時停止" checkbox). As these are the skill's instructions, ChatGPT will fix them.  
 
 ## Terms of Use
 
