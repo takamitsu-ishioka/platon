@@ -6,7 +6,8 @@
   const pauseAtNote = $("pause-at-note"), speed = $("speed"), notes = $("notes");
   let index=0, chars=0, timer=null, playing=false, noteShown=false;
   $("seek").max=events.length-1;
-  const stop=()=>{clearTimeout(timer);timer=null;playing=false;$("play").textContent="再生";};
+  const showPlay=on=>{const b=$("play"),label=on?"一時停止":"再生";b.textContent=on?"⏸\ufe0e":"▶\ufe0e";b.title=label;b.setAttribute("aria-label",label);};
+  const stop=()=>{clearTimeout(timer);timer=null;playing=false;showPlay(false);};
   let scrollFrame=null, scrollStart=null, scrollFrom=0, scrollTarget=0;
   function followScroll(smooth){
     scrollTarget=Math.max(0,screen.scrollHeight-screen.clientHeight);
@@ -67,7 +68,7 @@
   $("play").onclick=()=>{
     if(playing){stop();return;}
     if(index===events.length-1&&chars===Array.from(events[index].text).length)jump(0,false);
-    playing=true;$("play").textContent="停止";tick();
+    playing=true;showPlay(true);tick();
   };
   $("reset").onclick=()=>jump(0,false);
   $("prev").onclick=()=>jump(index-1,true,true);

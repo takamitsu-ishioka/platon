@@ -39,7 +39,7 @@ The top level of this repository is, as it is, in the form of a ChatGPT skill.
 This repository is the canonical source of PLATON ([AGENTS.md](AGENTS.md)). The ChatGPT skill is a copy made from it.  
 On 2026-12-15, the components of the ChatGPT skill were moved here without modification.  
 
-Use the play/stop button to play continuously, and previous/next to step one event at a time. The "解説で一時停止" (pause at commentary) checkbox chooses whether playback stops when commentary appears (on 2026-12-15 this replaced the three modes: auto, semi-auto and manual).  
+The control buttons are split into three groups by kind. ⏮ goes back to the start, ▶/⏸ plays continuously or pauses, and ❮/❯ steps back or forward one event at a time. Hovering over a button shows its name. The "解説で一時停止" (pause at commentary) checkbox chooses whether playback stops when commentary appears (on 2026-12-15 this replaced the three modes: auto, semi-auto and manual).  
 
 ## Terms of Use
 
