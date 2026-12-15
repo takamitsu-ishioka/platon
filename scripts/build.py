@@ -5,6 +5,7 @@ import sys
 import zipfile
 from pathlib import Path
 from string import Template
+from media import load_images, validate_ref
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
@@ -28,17 +29,35 @@ def validate(data):
     if not isinstance(data["events"], list) or not data["events"]:
         raise ValueError("events: expected a nonempty array")
     for i, event in enumerate(data["events"]):
-        if not isinstance(event, dict) or not {"speaker", "text"} <= event.keys() or event.keys() - {"speaker", "text", "commentary"}:
+        if not isinstance(event, dict) or not {"speaker", "text"} <= event.keys() or event.keys() - {"speaker", "text", "commentary", "images"}:
             raise ValueError(f"events[{i}]: invalid event fields")
         for key, value in event.items():
-            nonempty(value, f"events[{i}].{key}")
+            if key == "images":
+                if not isinstance(value, list):
+                    raise ValueError(f"events[{i}].images: expected an array")
+                for j, image in enumerate(value):
+                    validate_ref(image, f"events[{i}].images[{j}]")
+            else:
+                nonempty(value, f"events[{i}].{key}")
 
 
 def serialize(data):
     return json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
 
 
-def render(data):
+def render_images(event, image_sources=None):
+    images = event.get("images", [])
+    if not images:
+        return ""
+    sources = image_sources or {}
+    return '<div class="event-images">' + "".join(
+        '<img src="' + html.escape(sources.get(image["src"], image["src"]))
+        + '" alt="' + html.escape(image["alt"]) + '">'
+        for image in images
+    ) + '</div>'
+
+
+def render(data, image_sources=None):
     esc = html.escape
     memo = []
     for event in data["events"]:
@@ -46,7 +65,7 @@ def render(data):
         if "commentary" in event:
             annotation = '<h3>解説（追加注釈）</h3><p>' + esc(event["commentary"]) + '</p>'
         memo.append('<section class="turn"><h3>' + esc(event["speaker"]) + '</h3><p>'
-                    + esc(event["text"]) + '</p>' + annotation + '</section>')
+                    + esc(event["text"]) + '</p>' + render_images(event, image_sources) + annotation + '</section>')
     decisions = "".join("<li>" + esc(d) + "</li>" for d in data["decisions"])
     if not decisions:
         decisions = "<li>記録なし</li>"
@@ -62,6 +81,7 @@ def render(data):
 def build(source, output):
     data = json.loads(source.read_text(encoding="utf-8"))
     validate(data)
+    media = load_images(data, source.parent)
     entries = {
         "index.html": render(data).encode("utf-8"),
         "replay.json": serialize(data).encode("utf-8"),
@@ -69,6 +89,7 @@ def build(source, output):
         "replay.js": (ASSETS / "replay.js").read_bytes(),
         "style.css": (ASSETS / "style.css").read_bytes(),
     }
+    entries.update(sorted(media.items()))
     # Exclusive create; fixed order and timestamp for repeatable output bytes.
     with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
         for name, payload in entries.items():

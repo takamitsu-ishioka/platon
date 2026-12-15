@@ -1,15 +1,26 @@
 # Exchange format (UTF-8 JSON)
 
-One object. No extra fields. All fields except event commentary are required.
+One object. No extra fields. All root fields are required; event commentary and images are optional.
 
 - title: nonempty string (human-facing title)
 - date_label: nonempty string (date or explicit "日付不明", do not guess)
 - summary: nonempty string (what changed and why)
 - provenance: nonempty string (what source is available, what is quoted/edited/reconstructed; publication status)
 - decisions: array of strings (chosen branches, rejected branches, unresolved or "未決定"; empty if none recorded)
-- events: nonempty chronological array of objects, each with speaker (nonempty string), text (nonempty string), and optional commentary (nonempty string).
+- events: nonempty chronological array of objects, each with speaker (nonempty string), text (nonempty string), optional commentary (nonempty string), and optional images (array of image references in display order).
 
 Speaker labels distinguish verbatim quotations and summaries where applicable. Commentary is the view author's newly generated observation, not a source participant's remark. Preserve paragraph breaks in text. No HTML or markdown is required: all strings are rendered as plain text.
+
+### Images (optional)
+
+Each image is an object with exactly two nonempty strings:
+
+- src: a local relative path in the form `media/NAME.png` or `media/NAME.svg`. NAME begins with an ASCII letter/digit and contains only ASCII letters/digits, underscores and hyphens. Resolve it relative to the input JSON's directory. Absolute paths, URLs, symbolic links and traversal are rejected.
+- alt: alternative text describing the image, rendered as the image's accessible name.
+
+The builder copies each referenced file once into the ZIP, preserving that path. The original JSON continues to contain relative references. The inline generator embeds the same files as derived base64 image URLs; no network is used. Images are displayed after the event text, before its commentary, in both views. Image-bearing events without a displayed annotation have a slightly longer dwell time. Images stay visible as later events play, disappear when seeking before them, and do not depend on the commentary setting. Image-only events use a short nonempty textual description as their text. Old text-only input is unchanged.
+
+PNG files must have a valid signature, header, chunk structure/CRCs and end marker (pixel data is not decoded). SVG must be UTF-8 and use passive SVG shapes/text/gradients/markers supported by `scripts/media.py`; no scripts, stylesheets, event attributes, foreignObject, external images, external resources or processing instructions. The player uses an image element, not embedded SVG markup. Convert unsupported SVG to PNG. Review all images for sensitive information before delivery.
 
 Example (fictional):
 ```json
@@ -21,12 +32,14 @@ Example (fictional):
   "decisions": ["採用：既存の集計機能", "棄却：新規開発"],
   "events": [
     {"speaker": "利用者", "text": "集計ツールを作りたい。"},
-    {"speaker": "AI", "text": "何を観測したいですか？", "commentary": "手段を仕様にせず目的を確認している。"},
+    {"speaker": "AI", "text": "何を観測したいですか？", "commentary": "手段を仕様にせず目的を確認している。", "images": [{"src": "media/diagram.svg", "alt": "要求から目的へ戻る矢印"}]},
     {"speaker": "利用者", "text": "既存の月別集計で十分だった。"}
   ]
 }
 ```
 
-Output: a ZIP containing index.html, style.css, replay.js, replay_data.js and replay.json. The last is the edited, privacy-checked input representation, not the original private source. The JS data is derived from JSON. The source transcript remains outside the ZIP unless a user explicitly requests otherwise.
+Supply the example image at `media/diagram.svg` next to the JSON, or omit the images field to run it without external files.
+
+Output: a ZIP containing index.html, style.css, replay.js, replay_data.js and replay.json, plus only the referenced media files (if any). The last is the edited, privacy-checked input representation, not the original private source. The JS data is derived from JSON. The source transcript remains outside the ZIP unless a user explicitly requests otherwise.
 
 Inline preview uses the same JSON and the same player; build the self-contained HTML fragment using scripts/inline.py and the instructions in inline.md. No separate data format is introduced.

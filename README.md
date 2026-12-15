@@ -3,6 +3,7 @@
 [English](README.en.md)  
 
 PLATON は、対話や作業のログを文字のまま流し、要所で止めて、フキダシで解説を出す静的な Web ページを作る道具です。  
+発言には PNG や SVG の図・画像を同梱でき、再生中と静的な対話メモの両方で表示されます。  
 動画も、サーバーも要りません。できたページは、ブラウザで `index.html` を開くだけで動きます。  
 
 - デモ: https://takamitsu-ishioka.github.io/survival-strategy/platon/  
@@ -21,7 +22,7 @@ python3 scripts/build.py <input.json> <output.zip>   # 静的ページの ZIP �
 python3 -B scripts/inline.py <input.json>            # インライン再生用の HTML を stdout に出す
 ```
 
-入力 JSON の形式は [references/exchange.md](references/exchange.md) にあります。Python の標準ライブラリだけで動きます。  
+入力 JSON の形式は [references/exchange.md](references/exchange.md) にあります。Python の標準ライブラリだけで動きます。画像付きの入力では、JSON の隣の `media/` に画像ファイルを置きます。インライン版では画像も埋め込みます。画像を含まない従来の JSON もそのまま使えます。  
 
 ## 構成
 
@@ -31,7 +32,8 @@ python3 -B scripts/inline.py <input.json>            # インライン再生用�
 |---|---|
 | `SKILL.md`、`agents/openai.yaml` | スキルの説明書きと登録情報 |
 | `references/` | データの形式（exchange.md）とインライン再生の手順（inline.md） |
-| `scripts/` | `build.py`（ZIP を作る。データの検査を含む）、`inline.py`（インライン用 HTML を作る） |
+| `scripts/` | `build.py`（ZIP を作る。データの検査を含む）、`inline.py`（インライン用 HTML を作る）、`media.py`（画像の検査・読み込み） |
+| `tests/` | 回帰テスト（`python3 -B -m unittest discover -s tests`、任意で `node tests/player_state.js`） |
 | `assets/` | 固定の再生部品（HTML テンプレート、`replay.js`、`style.css`、アイコン） |
 
 ## 状態

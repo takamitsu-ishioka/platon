@@ -3,6 +3,7 @@
 [日本語](README.md)  
 
 PLATON is a tool for making static web pages that stream the log of a conversation or a piece of work as text, pause at key points, and show commentary in speech bubbles.  
+Optional PNG and SVG diagrams/images attached to an event appear both in playback and in the static transcript.  
 No video and no server are needed. The finished page works just by opening `index.html` in a browser.  
 
 - Demo: https://takamitsu-ishioka.github.io/survival-strategy/platon/  
@@ -21,7 +22,7 @@ python3 scripts/build.py <input.json> <output.zip>   # Create a ZIP of the stati
 python3 -B scripts/inline.py <input.json>            # Output HTML for inline playback to stdout
 ```
 
-The format of the input JSON is described in [references/exchange.md](references/exchange.md). It runs with the Python standard library alone.  
+The format of the input JSON is described in [references/exchange.md](references/exchange.md). It runs with the Python standard library alone. For input with images, place the image files in `media/` next to the JSON. The inline version embeds them. Existing text-only JSON remains supported.  
 
 ## Structure
 
@@ -32,6 +33,7 @@ The top level of this repository is, as it is, in the form of a ChatGPT skill.
 | `SKILL.md`, `agents/openai.yaml` | The skill's description and registration information |
 | `references/` | The data format (exchange.md) and the inline playback procedure (inline.md) |
 | `scripts/` | `build.py` (creates the ZIP, including data validation), `inline.py` (creates the HTML for inline use) |
+| `tests/` | Regression tests (`python3 -B -m unittest discover -s tests`, optionally `node tests/player_state.js`) |
 | `assets/` | Fixed playback components (HTML template, `replay.js`, `style.css`, icons) |
 
 ## Status

@@ -27,17 +27,41 @@
     };
     scrollFrame=requestAnimationFrame(step);
   }
+  const rows=[];
+  let renderedIndex=-1;
+  function rowFor(i){
+    if(rows[i])return rows[i];
+    const e=events[i],head=document.createElement("div"),line=document.createElement("div");
+    head.className="speaker";head.textContent=e.speaker;line.className="line";
+    let images=null;
+    if(e.images&&e.images.length){
+      images=document.createElement("div");images.className="event-images";
+      for(const image of e.images){
+        const img=document.createElement("img");
+        img.alt=image.alt;
+        img.addEventListener("load",()=>{if(screen.contains(img)&&!images.hidden)followScroll(false);});
+        img.src=image.src;images.append(img);
+      }
+    }
+    return rows[i]={head,line,images};
+  }
   function render(smooth=true){
     const top=screen.scrollTop;
-    screen.replaceChildren();
-    for(let i=0;i<=index;i++){
-      const e=events[i], head=document.createElement("div"), line=document.createElement("div");
-      head.className="speaker"; head.textContent=e.speaker;
-      line.className="line"; line.textContent=i===index?Array.from(e.text).slice(0,chars).join(""):e.text;
-      if(i<index){head.classList.add("past");line.classList.add("past");}
-      screen.append(head,line);
+    // Keep already loaded image elements mounted while the current text streams.
+    if(renderedIndex!==index){
+      const children=[];
+      for(let i=0;i<=index;i++){
+        const e=events[i],r=rowFor(i),past=i<index;
+        r.head.classList.toggle("past",past);r.line.classList.toggle("past",past);
+        if(past)r.line.textContent=e.text;
+        children.push(r.head,r.line);
+        if(r.images){r.images.hidden=!past;children.push(r.images);}
+      }
+      screen.replaceChildren(...children);renderedIndex=index;
     }
-    const e=events[index];
+    const e=events[index],r=rowFor(index),letters=Array.from(e.text);
+    r.line.textContent=letters.slice(0,chars).join("");
+    if(r.images)r.images.hidden=chars<letters.length;
     bubble.hidden=!(notes.checked&&noteShown&&e.commentary);
     bubble.textContent=bubble.hidden?"":"解説： "+e.commentary;
     $("seek").value=index;$("count").textContent=(index+1)+" / "+events.length;
@@ -63,7 +87,7 @@
       if(pauseAtNote.checked){stop();return;}
       later(advance,Math.max(1800,e.commentary.length*80));return;
     }
-    later(advance,500);
+    later(advance,e.images&&e.images.length?1800:500);
   }
   $("play").onclick=()=>{
     if(playing){stop();return;}
