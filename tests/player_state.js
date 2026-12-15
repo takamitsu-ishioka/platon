@@ -22,7 +22,7 @@ const evt=[{speaker:"A",text:"abcdefgh",images:[{src:"media/a.svg",alt:"diagram"
            {speaker:"B",text:"second",images:[{src:"media/b.png",alt:"second diagram"}]},
            {speaker:"C",text:"third"}];
 let id=0,queue=new Map();
-const environment={window:{PLATON_EVENTS:evt},document:{getElementById:k=>ids[k],createElement:t=>new Element(t)},
+const environment={window:{PLATON_EVENTS:evt},document:{documentElement:{lang:"ja"},getElementById:k=>ids[k],createElement:t=>new Element(t)},
   setTimeout:(fn,delay)=>{queue.set(++id,{fn,delay});return id;},
   clearTimeout:k=>queue.delete(k),
   requestAnimationFrame:fn=>{throw Error("unexpected scroll animation");},

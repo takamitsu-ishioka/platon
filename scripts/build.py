@@ -9,6 +9,28 @@ from media import load_images, validate_ref
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
+# Interface wording per page language. The dialogue itself is never translated here.
+UI = {
+    "ja": {
+        "tagline": "推論の「動くビュー」", "nav_replay": "動くビュー", "nav_memo": "対話メモ", "nav_decision": "決定事項",
+        "notes": "解説", "show": "表示", "pause_at_note": "出たら一時停止", "speed": "速度",
+        "first": "先頭へ", "play": "再生", "back": "1 つ戻る", "forward": "1 つ進む",
+        "seek": "再生位置", "screen": "対話の再生画面",
+        "noscript": "再生にはJavaScriptが必要です。以下の静的対話メモはそのまま読めます。",
+        "decision_heading": "決定事項と棄却した枝", "memo_heading": "対話メモ（静的表示）",
+        "annotation": "解説（追加注釈）", "no_decisions": "記録なし",
+    },
+    "en": {
+        "tagline": "A moving view of reasoning", "nav_replay": "Replay", "nav_memo": "Transcript", "nav_decision": "Decisions",
+        "notes": "Commentary", "show": "Show", "pause_at_note": "Pause when shown", "speed": "Speed",
+        "first": "Back to start", "play": "Play", "back": "Step back", "forward": "Step forward",
+        "seek": "Replay position", "screen": "Dialogue replay",
+        "noscript": "Replay needs JavaScript. The static transcript below is readable as is.",
+        "decision_heading": "Decisions and rejected branches", "memo_heading": "Transcript (static)",
+        "annotation": "Commentary", "no_decisions": "None recorded",
+    },
+}
+
 
 def nonempty(value, where):
     if not isinstance(value, str) or not value.strip():
@@ -18,8 +40,10 @@ def nonempty(value, where):
 
 def validate(data):
     required = {"title", "date_label", "summary", "provenance", "decisions", "events"}
-    if not isinstance(data, dict) or data.keys() != required:
-        raise ValueError(f"root: expected exactly {sorted(required)}")
+    if not isinstance(data, dict) or not required <= data.keys() or data.keys() - required - {"lang"}:
+        raise ValueError(f"root: expected exactly {sorted(required)} and optionally lang")
+    if "lang" in data and data["lang"] not in UI:
+        raise ValueError(f"lang: expected one of {sorted(UI)}")
     for key in required - {"decisions", "events"}:
         nonempty(data[key], key)
     if not isinstance(data["decisions"], list):
@@ -59,22 +83,25 @@ def render_images(event, image_sources=None):
 
 def render(data, image_sources=None):
     esc = html.escape
+    lang = data.get("lang", "ja")
+    ui = UI[lang]
     memo = []
     for event in data["events"]:
         annotation = ""
         if "commentary" in event:
-            annotation = '<h3>解説（追加注釈）</h3><p>' + esc(event["commentary"]) + '</p>'
+            annotation = '<h3>' + ui["annotation"] + '</h3><p>' + esc(event["commentary"]) + '</p>'
         memo.append('<section class="turn"><h3>' + esc(event["speaker"]) + '</h3><p>'
                     + esc(event["text"]) + '</p>' + render_images(event, image_sources) + annotation + '</section>')
     decisions = "".join("<li>" + esc(d) + "</li>" for d in data["decisions"])
     if not decisions:
-        decisions = "<li>記録なし</li>"
+        decisions = "<li>" + ui["no_decisions"] + "</li>"
     template = Template((ASSETS / "index.html.template").read_text(encoding="utf-8"))
     return template.substitute(
         page_title=esc("PLATON — " + data["title"]),
         date_label=esc(data["date_label"]), title=esc(data["title"]),
         summary=esc(data["summary"]), provenance=esc(data["provenance"]),
         decisions=decisions, memo="\n".join(memo),
+        lang=lang, **{k: esc(v) for k, v in ui.items() if k not in ("annotation", "no_decisions")},
     )
 
 

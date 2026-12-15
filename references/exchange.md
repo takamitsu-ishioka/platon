@@ -1,12 +1,13 @@
 # Exchange format (UTF-8 JSON)
 
-One object. No extra fields. All root fields are required; event commentary and images are optional.
+One object. No extra fields. All root fields are required except lang; event commentary and images are optional.
 
 - title: nonempty string (human-facing title)
 - date_label: nonempty string (date or explicit "日付不明", do not guess)
 - summary: nonempty string (what changed and why)
 - provenance: nonempty string (what source is available, what is quoted/edited/reconstructed; publication status)
 - decisions: array of strings (chosen branches, rejected branches, unresolved or "未決定"; empty if none recorded)
+- lang: optional, "ja" (default) or "en". Selects the wording of the page interface (buttons, headings, labels). It does not translate anything: every string in the JSON is shown as written. Omit it for Japanese records; an omitted lang and "ja" build the same bytes.
 - events: nonempty chronological array of objects, each with speaker (nonempty string), text (nonempty string), optional commentary (nonempty string), and optional images (array of image references in display order).
 
 Speaker labels distinguish verbatim quotations and summaries where applicable. Commentary is the view author's newly generated observation, not a source participant's remark. Preserve paragraph breaks in text. No HTML or markdown is required: all strings are rendered as plain text.

@@ -4,9 +4,10 @@
   const $ = id => document.getElementById(id);
   const screen = $("screen"), bubble = $("bubble");
   const pauseAtNote = $("pause-at-note"), speed = $("speed"), notes = $("notes");
+  const L=document.documentElement.lang==="en"?{play:"Play",pause:"Pause",note:"Commentary: "}:{play:"再生",pause:"一時停止",note:"解説： "};
   let index=0, chars=0, timer=null, playing=false, noteShown=false;
   $("seek").max=events.length-1;
-  const showPlay=on=>{const b=$("play"),label=on?"一時停止":"再生";b.textContent=on?"⏸\ufe0e":"▶\ufe0e";b.title=label;b.setAttribute("aria-label",label);};
+  const showPlay=on=>{const b=$("play"),label=on?L.pause:L.play;b.textContent=on?"⏸\ufe0e":"▶\ufe0e";b.title=label;b.setAttribute("aria-label",label);};
   const stop=()=>{clearTimeout(timer);timer=null;playing=false;showPlay(false);};
   let scrollFrame=null, scrollStart=null, scrollFrom=0, scrollTarget=0;
   function followScroll(smooth){
@@ -63,7 +64,7 @@
     r.line.textContent=letters.slice(0,chars).join("");
     if(r.images)r.images.hidden=chars<letters.length;
     bubble.hidden=!(notes.checked&&noteShown&&e.commentary);
-    bubble.textContent=bubble.hidden?"":"解説： "+e.commentary;
+    bubble.textContent=bubble.hidden?"":L.note+e.commentary;
     $("seek").value=index;$("count").textContent=(index+1)+" / "+events.length;
     $("prev").disabled=index===0;$("next").disabled=index===events.length-1;
     screen.scrollTop=top;
