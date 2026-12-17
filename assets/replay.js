@@ -8,7 +8,9 @@
   let index=0, chars=0, timer=null, playing=false, noteShown=false;
   $("seek").max=events.length-1;
   const showPlay=on=>{const b=$("play"),label=on?L.pause:L.play;b.textContent=on?"⏸\ufe0e":"▶\ufe0e";b.title=label;b.setAttribute("aria-label",label);};
-  const stop=()=>{clearTimeout(timer);timer=null;playing=false;showPlay(false);};
+  let fastOn=false;
+  const setFast=on=>{fastOn=on;$("fast").setAttribute("aria-pressed",String(on));};
+  const stop=()=>{clearTimeout(timer);timer=null;playing=false;setFast(false);showPlay(false);};
   let scrollFrame=null, scrollStart=null, scrollFrom=0, scrollTarget=0;
   function followScroll(smooth){
     scrollTarget=Math.max(0,screen.scrollHeight-screen.clientHeight);
@@ -74,26 +76,34 @@
     stop();index=Math.max(0,Math.min(events.length-1,i));
     chars=complete?Array.from(events[index].text).length:0;noteShown=complete;render(smooth);
   }
-  function later(fn,ms){timer=setTimeout(fn,ms/Number(speed.value));}
+  function later(fn,ms){timer=setTimeout(fn,fastOn?0:ms/Number(speed.value));}
   function advance(){
     if(index===events.length-1){stop();return;}
     index++;chars=0;noteShown=false;render();tick();
   }
   function tick(){
     if(!playing)return;
-    const e=events[index], length=Array.from(e.text).length;
-    if(chars<length){chars=Math.min(length,chars+2);render();later(tick,22);return;}
+    const e=events[index], length=Array.from(e.text).length, hold=e.hold_ms||0;
+    if(chars<length){chars=fastOn?length:Math.min(length,chars+2);render();later(tick,22);return;}
     if(!noteShown&&notes.checked&&e.commentary){
       noteShown=true;render();
       if(pauseAtNote.checked){stop();return;}
-      later(advance,Math.max(1800,e.commentary.length*80));return;
+      later(advance,Math.max(1800,e.commentary.length*80,hold));return;
     }
-    later(advance,e.images&&e.images.length?1800:500);
+    later(advance,Math.max(e.images&&e.images.length?1800:500,hold));
+  }
+  function start(){
+    if(index===events.length-1&&chars===Array.from(events[index].text).length)jump(0,false);
+    playing=true;showPlay(true);
   }
   $("play").onclick=()=>{
     if(playing){stop();return;}
-    if(index===events.length-1&&chars===Array.from(events[index].text).length)jump(0,false);
-    playing=true;showPlay(true);tick();
+    start();tick();
+  };
+  $("fast").onclick=()=>{
+    if(!playing)start();
+    setFast(!fastOn);
+    clearTimeout(timer);tick(); // 待っている途中でも、すぐ新しい速さで進める
   };
   $("reset").onclick=()=>jump(0,false);
   $("prev").onclick=()=>jump(index-1,true,true);

@@ -14,7 +14,7 @@ UI = {
     "ja": {
         "tagline": "推論の「動くビュー」", "nav_replay": "動くビュー", "nav_memo": "対話メモ", "nav_decision": "決定事項",
         "notes": "解説", "show": "表示", "pause_at_note": "出たら一時停止", "speed": "速度",
-        "first": "先頭へ", "play": "再生", "back": "1 つ戻る", "forward": "1 つ進む",
+        "first": "先頭へ", "play": "再生", "fast": "早送り", "back": "1 つ戻る", "forward": "1 つ進む",
         "seek": "再生位置", "screen": "対話の再生画面",
         "noscript": "再生にはJavaScriptが必要です。以下の静的対話メモはそのまま読めます。",
         "decision_heading": "決定事項と棄却した枝", "memo_heading": "対話メモ（静的表示）",
@@ -23,7 +23,7 @@ UI = {
     "en": {
         "tagline": "A moving view of reasoning", "nav_replay": "Replay", "nav_memo": "Transcript", "nav_decision": "Decisions",
         "notes": "Commentary", "show": "Show", "pause_at_note": "Pause when shown", "speed": "Speed",
-        "first": "Back to start", "play": "Play", "back": "Step back", "forward": "Step forward",
+        "first": "Back to start", "play": "Play", "fast": "Fast forward", "back": "Step back", "forward": "Step forward",
         "seek": "Replay position", "screen": "Dialogue replay",
         "noscript": "Replay needs JavaScript. The static transcript below is readable as is.",
         "decision_heading": "Decisions and rejected branches", "memo_heading": "Transcript (static)",
@@ -53,7 +53,7 @@ def validate(data):
     if not isinstance(data["events"], list) or not data["events"]:
         raise ValueError("events: expected a nonempty array")
     for i, event in enumerate(data["events"]):
-        if not isinstance(event, dict) or not {"speaker", "text"} <= event.keys() or event.keys() - {"speaker", "text", "commentary", "images"}:
+        if not isinstance(event, dict) or not {"speaker", "text"} <= event.keys() or event.keys() - {"speaker", "text", "commentary", "images", "hold_ms"}:
             raise ValueError(f"events[{i}]: invalid event fields")
         for key, value in event.items():
             if key == "images":
@@ -61,6 +61,9 @@ def validate(data):
                     raise ValueError(f"events[{i}].images: expected an array")
                 for j, image in enumerate(value):
                     validate_ref(image, f"events[{i}].images[{j}]")
+            elif key == "hold_ms":
+                if type(value) is not int or not 1 <= value <= 60000:
+                    raise ValueError(f"events[{i}].hold_ms: expected an integer from 1 to 60000")
             else:
                 nonempty(value, f"events[{i}].{key}")
 

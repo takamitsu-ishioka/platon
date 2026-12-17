@@ -35,6 +35,16 @@ class TestMedia(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_hold_ms(self):
+        data = copy.deepcopy(LEGACY)
+        for good in (1, 1500, 60000):
+            data["events"][0]["hold_ms"] = good
+            validate(data)
+        for bad in (0, -1, 60001, 1.5, "1500", True, None):
+            data["events"][0]["hold_ms"] = bad
+            with self.assertRaises(ValueError):
+                validate(data)
+
     def build(self, data, name="result.zip"):
         source = self.root / "replay.json"
         source.write_text(json.dumps(data), encoding="utf-8")
