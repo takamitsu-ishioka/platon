@@ -9,3 +9,7 @@ fieldset.box{display:flex;gap:6px 28px;align-items:center;flex-wrap:wrap;margin:
 .event-images img{display:block;max-width:100%;height:auto;margin:8px auto;border-radius:6px;background:white}
 #screen .event-images img{max-height:300px;width:auto;object-fit:contain}
 .speech-box{width:100%}.speech-voices{flex-basis:100%;min-width:0;display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:6px 12px;align-items:center}fieldset.box .speech-voice{display:contents}.speech-voice select{justify-self:start;max-width:100%;min-width:0}.speech-voice span{overflow-wrap:anywhere}#speech-status{flex-basis:100%;color:var(--sub);font-size:.8rem}
+#listen{background:var(--accent);color:white;font-weight:bold;padding:8px 20px}
+.embed body{background:none}.embed main{max-width:none;padding:0}.embed :is(header,nav,h2,#memo,#decision,fieldset.box,.group:has(#reset),.group:has(#prev),#fast){display:none}
+.embed:not(.started) :is(#screen,#seek,.controls:has(#play)){display:none}.embed.started #listen{display:none}.embed .player{border:0;padding:4px;text-align:left}.embed:not(.started) .player{text-align:center}.embed:not(.started) .controls{justify-content:center}.embed #screen{height:240px}.embed #screen .event-images img{max-height:190px;background:none}.embed .controls{margin:0 0 8px}.embed #bubble{margin:12px 0 0;padding:8px 12px;font-size:.9rem}
+@media(prefers-color-scheme:dark){#listen{color:#16261e}}

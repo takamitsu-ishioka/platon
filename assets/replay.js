@@ -12,7 +12,19 @@
   let picture=2;
   const resetPicture=shown=>{const images=events[index].images;picture=shown||!(images&&images.length)?2:0;};
   const english=document.documentElement.lang==="en";
-  const S=english?{title:"Speech",body:"Read dialogue",note:"Read commentary",unavailable:"No local speech voice available.",failed:"Speech unavailable; continuing silently.",local:"Local voices only. Paused speech resumes at the start of its current chunk.",commentary:"Commentary voice",recorded:"Plays the recorded audio included with this page. Resumes where it was paused."}:{title:"読み上げ",body:"対話",note:"解説",unavailable:"ローカル音声がありません。",failed:"音声を再生できないため、文字再生を続けます。",local:"端末内の音声のみ使用。一時停止後は読み上げ中の区切りの先頭から再開します。",commentary:"解説の音声",recorded:"同梱の収録音声を再生します。一時停止した位置から再開します。"};
+  // ほかのページの iframe に埋め込むとき（index.html?embed）は、再生に要るものだけを見せる
+  const embed=/[?&]embed\b/.test((window.location&&window.location.search)||"");
+  if(embed){
+    document.documentElement.classList.add("embed");
+    // 同じサイトに埋め込まれたら、枠の高さを中身に合わせる。読んでいる途中で動かないよう、縮めない
+    if(window.ResizeObserver)new window.ResizeObserver(()=>{
+      try{const frame=window.frameElement,h=document.querySelector("main").offsetHeight;if(frame&&h>(parseFloat(frame.style.height)||0))frame.style.height=h+"px";}catch(_){}
+    }).observe(document.querySelector("main"));
+  }
+  // 同じサイトの別の記録が鳴り始めたら、こちらは止める。声が重ならないようにする
+  let channel=null;
+  try{if(window.BroadcastChannel){channel=new window.BroadcastChannel("platon");channel.onmessage=()=>{if(playing&&audioOn())stop();};}}catch(_){}
+  const S=english?{title:"Speech",body:"Read dialogue",note:"Read commentary",unavailable:"No local speech voice available.",failed:"Speech unavailable; continuing silently.",local:"Local voices only. Paused speech resumes at the start of its current chunk.",commentary:"Commentary voice",listen:"▶\ufe0e Listen",recorded:"Plays the recorded audio included with this page. Resumes where it was paused."}:{title:"読み上げ",body:"対話",note:"解説",unavailable:"ローカル音声がありません。",failed:"音声を再生できないため、文字再生を続けます。",local:"端末内の音声のみ使用。一時停止後は読み上げ中の区切りの先頭から再開します。",commentary:"解説の音声",listen:"▶\ufe0e 声で聞く",recorded:"同梱の収録音声を再生します。一時停止した位置から再開します。"};
   let synth=null;
   try{if(window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==="function")synth=window.speechSynthesis;}catch(_){}
   let speech=null,readNote=null,speechStatus=null,localVoices=[],voiceControls=new Map(),noteVoice=null;
@@ -46,6 +58,7 @@
     if(playing)tick();
   }
   function playClip(phase,done){
+    if(channel)channel.postMessage("playing");
     if(!job||job.phase!==phase){job={phase};recorded.src=clip(phase);}
     const current=activeSpeech={};
     recorded.defaultPlaybackRate=recorded.playbackRate=Number(speed.value);
@@ -94,6 +107,12 @@
     if(recorded){
       speechStatus=document.createElement("small");speechStatus.id="speech-status";speechStatus.setAttribute("role","status");speechStatus.textContent=S.recorded;field.append(speechStatus);
       parent.append(field);
+      // 設定を選ばなくても、1 回押せば最初から最後まで声で流れる
+      const listen=document.createElement("button");listen.id="listen";listen.textContent=S.listen;parent.append(listen);
+      listen.onclick=()=>{
+        speech.checked=true;speechStatus.textContent=S.recorded;notes.checked=true;pauseAtNote.checked=false;if(readNote)readNote.checked=true;
+        jump(0,false);start();tick();
+      };
       speech.onchange=()=>{if(speech.checked)speechStatus.textContent=S.recorded;audioSettingChanged();};
       if(readNote)readNote.onchange=audioSettingChanged;
       speed.addEventListener("change",()=>{if(audioOn())audioSettingChanged();});
@@ -235,6 +254,7 @@
   }
   function start(){
     if(index===events.length-1&&(audioOn()?audioFinished:chars===Array.from(events[index].text).length&&picture===2))jump(0,false);
+    if(embed)document.documentElement.classList.add("started");
     playing=true;showPlay(true);
   }
   $("play").onclick=()=>{
