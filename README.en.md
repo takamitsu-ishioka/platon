@@ -7,6 +7,8 @@ PLATON is a tool for making static web pages that stream the log of a conversati
 Optional PNG and SVG diagrams/images attached to an event appear both in playback and in the static transcript.  
 No video and no server are needed. The finished page works just by opening `index.html` in a browser.  
 
+In JibunDev, PLATON is the name of the whole **external-facing system** (the outermost layer of the onion). This repository is the tool for one of its parts, the playback of conversations (the name of the part is not decided yet).  
+
 - Demo: https://takamitsu-ishioka.github.io/survival-strategy/platon/  
 - How it came about (article on note): "PLATON - A 'Moving View' of Reasoning"  
 
