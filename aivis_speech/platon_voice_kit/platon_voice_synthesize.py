@@ -8,7 +8,7 @@ import sys
 import wave
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 JST = timezone(timedelta(hours=9))
 NOTE_SPEAKER = "解説"
@@ -54,7 +54,8 @@ class Engine:
 
     def call(self, path, params=None, body=None, post=False):
         url = self.url + path + ("?" + urlencode(params) if params else "")
-        command = [self.command, "-sS", "--fail-with-body", "--noproxy", "*", "--connect-timeout", "5", "--max-time", "300"]
+        # Not "*": curl.exe would expand it to the file names here and contact them as hosts.
+        command = [self.command, "-sS", "--fail-with-body", "--noproxy", urlsplit(self.url).hostname, "--connect-timeout", "5", "--max-time", "300"]
         if post:
             command += ["-X", "POST", "-H", "Content-Type: application/json", "--data-binary", "@-"]
         result = subprocess.run(command + [url], input=body or b"", stdout=subprocess.PIPE, stderr=subprocess.PIPE)

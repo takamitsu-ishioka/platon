@@ -2,10 +2,12 @@
 import json
 import subprocess
 import sys
+from urllib.parse import urlsplit
 
 url, command = sys.argv[1].rstrip("/"), sys.argv[2]
 try:
-    result = subprocess.run([command, "-sS", "--noproxy", "*", "--connect-timeout", "5", url + "/speakers"], stdout=subprocess.PIPE, check=True)
+    # Not "*": curl.exe would expand it to the file names here and contact them as hosts.
+    result = subprocess.run([command, "-sS", "--noproxy", urlsplit(url).hostname, "--connect-timeout", "5", url + "/speakers"], stdout=subprocess.PIPE, check=True)
     for speaker in json.loads(result.stdout):
         for style in speaker["styles"]:
             print(style["id"], speaker["name"], style["name"], sep="\t")
