@@ -17,11 +17,11 @@ class Element {
   setAttribute(k,v){this[k]=v;}
   find(test){for(const c of this.children){if(test(c))return c;const f=c.find(test);if(f)return f;}return null;}
 }
-const events=[
+const defaults=[
   {speaker:"A",text:"一つ目",commentary:"注釈",audio:{text:"b1",commentary:"n1"}},
   {speaker:"B",text:"音声なし",commentary:"音声なしの注釈"},
   {speaker:"A",text:"三つ目",audio:{text:"b3"}}];
-function open(){
+function open(events=defaults){
   const ids=Object.fromEntries(["screen","bubble","pause-at-note","speed","notes","seek","count","prev","next","play","fast","reset"].map(id=>[id,new Element(id)]));
   const controls=new Element("div"),field=new Element("fieldset");
   ids.speed.value="1";ids.speed.parentElement=field;field.parentElement=controls;
@@ -67,6 +67,28 @@ assert.equal(p.sources.at(-1),"b3");
 p.ids.fast.onclick();assert.equal(p.audio.playing,false);
 p.ids.seek.oninput({target:{value:"0"}});p.ids.play.onclick();assert.equal(p.sources.at(-1),"b1");
 p.pagehide();assert.equal(p.audio.playing,false);
+// The picture appears only after the sound of the text has ended, then the commentary follows.
+const pictured=[{speaker:"A",text:"図の前に読む文",commentary:"注釈",images:[{src:"media/a.png",alt:"図"}],audio:{text:"b1",commentary:"n1"}}];
+let q=open(pictured);const picture=()=>q.ids.screen.children.find(n=>n.className==="event-images");
+const wait=()=>{assert.equal(q.queue.size,1);return [...q.queue.values()][0].delay;};
+q.get("speech").checked=true;q.get("speech-note").checked=true;q.ids["pause-at-note"].checked=false;
+q.ids.play.onclick();assert.equal(picture().hidden,true);
+q.end();assert.equal(picture().hidden,false);assert.equal(q.ids.bubble.hidden,true);assert.equal(wait(),1800);
+q.tick();assert.equal(q.ids.bubble.hidden,false);assert.deepEqual(q.sources,["b1","n1"]);
+q.end();q.tick();assert.equal(q.ids.play.title,"再生");
+q.ids.play.onclick();assert.equal(q.sources.at(-1),"b1");assert.equal(picture().hidden,true);
+// Moving to an event shows everything; reading its text aloud hides the picture again.
+q.ids.seek.oninput({target:{value:"0"}});assert.equal(picture().hidden,false);
+q.ids.play.onclick();assert.equal(picture().hidden,true);
+// If the sound fails, the picture waits for the reading time instead.
+q.audio.onerror();assert.equal(picture().hidden,true);assert.equal(wait(),7*80);
+q.tick();assert.equal(picture().hidden,false);
+// Silent, last event: pausing before the picture and playing again does not start over.
+q=open(pictured);q.ids.notes.checked=false;q.ids.play.onclick();
+while(wait()===22)q.tick();
+q.ids.play.onclick();q.ids.play.onclick();assert.equal(wait(),7*80);
+q.tick();assert.equal(picture().hidden,false);q.tick();assert.equal(q.ids.play.title,"再生");
+q.ids.play.onclick();assert.equal(picture().hidden,true);assert.equal(wait(),22);
 // A failure falls back to text.
 p.ids.play.onclick();p.audio.onerror();
 assert.equal(p.get("speech").checked,false);assert.equal(p.ids.play.title,"一時停止");

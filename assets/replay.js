@@ -7,6 +7,10 @@
   const L=document.documentElement.lang==="en"?{play:"Play",pause:"Pause",note:"Commentary: "}:{play:"再生",pause:"一時停止",note:"解説： "};
   let index=0, chars=0, timer=null, playing=false, noteShown=false;
   let fastOn=false;
+  // 画像は、文を読み終えてから出す。先に出すと、文を画面の外へ押し出す。
+  // 0: 文を読んでいる（画像は隠す） 1: 画像を見せている 2: 見せ終えた、または画像が無い
+  let picture=2;
+  const resetPicture=shown=>{const images=events[index].images;picture=shown||!(images&&images.length)?2:0;};
   const english=document.documentElement.lang==="en";
   const S=english?{title:"Speech",body:"Read dialogue",note:"Read commentary",unavailable:"No local speech voice available.",failed:"Speech unavailable; continuing silently.",local:"Local voices only. Paused speech resumes at the start of its current chunk.",commentary:"Commentary voice",recorded:"Plays the recorded audio included with this page. Resumes where it was paused."}:{title:"読み上げ",body:"対話",note:"解説",unavailable:"ローカル音声がありません。",failed:"音声を再生できないため、文字再生を続けます。",local:"端末内の音声のみ使用。一時停止後は読み上げ中の区切りの先頭から再開します。",commentary:"解説の音声",recorded:"同梱の収録音声を再生します。一時停止した位置から再開します。"};
   let synth=null;
@@ -188,7 +192,7 @@
     }
     const e=events[index],r=rowFor(index),letters=Array.from(e.text);
     r.line.textContent=letters.slice(0,chars).join("");
-    if(r.images)r.images.hidden=chars<letters.length;
+    if(r.images)r.images.hidden=picture===0;
     bubble.hidden=!(notes.checked&&noteShown&&e.commentary);
     bubble.textContent=bubble.hidden?"":L.note+e.commentary;
     $("seek").value=index;$("count").textContent=(index+1)+" / "+events.length;
@@ -198,22 +202,28 @@
   }
   function jump(i,complete=true,smooth=false){
     stop();resetSpeechProgress();index=Math.max(0,Math.min(events.length-1,i));
-    chars=complete?Array.from(events[index].text).length:0;noteShown=complete;render(smooth);
+    chars=complete?Array.from(events[index].text).length:0;noteShown=complete;resetPicture(complete);render(smooth);
   }
   function later(fn,ms){timer=setTimeout(fn,fastOn?0:ms/Number(speed.value));}
   function advance(){
-    if(index===events.length-1){audioFinished=true;stop();return;}
-    resetSpeechProgress();index++;chars=0;noteShown=false;render();tick();
+    if(index===events.length-1){audioFinished=true;picture=2;stop();return;}
+    resetSpeechProgress();index++;chars=0;noteShown=false;resetPicture(false);render();tick();
   }
   function tick(){
     if(!playing)return;
     const e=events[index], length=Array.from(e.text).length, hold=bodySpoken?0:e.hold_ms||0; // 読み上げた発言は、聞く時間が待ち時間の代わりになる
     if(audioOn()&&!bodySpoken&&voiced("body")){
-      chars=length;render();
+      chars=length;resetPicture(false);render();
       speakStage("body",e.text,()=>{bodySpoken=true;tick();});return;
     }
     if(chars<length){chars=fastOn?length:Math.min(length,chars+2);render();later(tick,22);return;}
+    if(picture===0){
+      const show=()=>{picture=1;render();tick();};
+      if(bodySpoken||fastOn)show();else later(show,Math.max(500,length*80)); // 声が無いときは、読む時間を待つ
+      return;
+    }
     if(!noteShown&&notes.checked&&e.commentary){
+      if(picture===1&&!fastOn){later(()=>{picture=2;tick();},1800);return;} // 解説が押し出す前に、画像を見る時間を取る
       noteShown=true;render();
       if(pauseAtNote.checked){stop();return;}
       if(!noteOn()){later(advance,Math.max(1800,e.commentary.length*80,hold));return;}
@@ -224,7 +234,7 @@
     later(advance,Math.max(e.images&&e.images.length?1800:500,hold));
   }
   function start(){
-    if(index===events.length-1&&(audioOn()?audioFinished:chars===Array.from(events[index].text).length))jump(0,false);
+    if(index===events.length-1&&(audioOn()?audioFinished:chars===Array.from(events[index].text).length&&picture===2))jump(0,false);
     playing=true;showPlay(true);
   }
   $("play").onclick=()=>{

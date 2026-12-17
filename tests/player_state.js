@@ -40,6 +40,14 @@ const gallery=galleries()[0];
 tick();
 assert.equal(galleries()[0],gallery);
 assert.equal(visible().length,0);
+// The picture waits until there was time to read the text; the commentary waits for the picture.
+const wait=()=>{assert.equal(queue.size,1);return [...queue.values()][0].delay;};
+until(()=>wait()>22/4);
+assert.equal(visible().length,0);assert.equal(wait(),8*80/4);
+ids.play.onclick();ids.play.onclick(); // pausing here does not skip the wait
+assert.equal(visible().length,0);assert.equal(wait(),8*80/4);
+tick();
+assert.equal(visible().length,1);assert.equal(ids.bubble.hidden,true);assert.equal(wait(),1800/4);
 until(()=>!ids.bubble.hidden);
 assert.equal(visible().length,1);
 assert.equal(ids.play.title,"再生");
