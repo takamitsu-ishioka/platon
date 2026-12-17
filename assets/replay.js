@@ -86,7 +86,9 @@
     function refresh(){
       try{localVoices=synth?Array.from(synth.getVoices()).filter(v=>v.localService===true):[];}catch(_){localVoices=[];}
       const lang=(document.documentElement.lang||"ja").toLowerCase();
-      const preferred=localVoices.filter(v=>v.lang.toLowerCase().split("-")[0]===lang.split("-")[0]);
+      const base=tag=>tag.toLowerCase().split(/[-_]/)[0]; // Android は ja_JP の形で返す
+      const preferred=localVoices.filter(v=>base(v.lang)===base(lang));
+      localVoices=[...preferred,...localVoices.filter(v=>!preferred.includes(v))]; // ページの言語の声を先に並べる
       const defaults=preferred.length?preferred:localVoices;
       [...voiceControls.values(),...(noteVoice?[noteVoice]:[])].forEach((select,i)=>{
         const old=select.value;select.replaceChildren();

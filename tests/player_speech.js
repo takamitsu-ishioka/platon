@@ -89,4 +89,8 @@ assert.equal(p.get("speech-note"),null);assert.equal(p.get("speech-note-voice"),
 p.get("speech").checked=true;p.ids.play.onclick();p.end();assert.equal(p.delay(),500);
 p=open(events,[{voiceURI:"net",name:"net",lang:"ja-JP",localService:false}]);
 assert.equal(p.get("speech").disabled,true);
+// Android reports ja_JP, among many other languages: Japanese is the default and comes first.
+p=open(events,[{voiceURI:"as",name:"as",lang:"as_IN",localService:true},{voiceURI:"ja",name:"ja",lang:"ja_JP",localService:true}]);
+p.get("speech").checked=true;p.ids.play.onclick();assert.equal(p.current.voice.voiceURI,"ja");
+assert.deepEqual(p.get("speech-voice-0").children.map(o=>o.value),["ja","as"]);
 console.log("Player speech OK: off by default, voices, commentary, pause/resume, hold, fast forward, speed, seek, leaving, end, failure, no commentary, local voices only.");
