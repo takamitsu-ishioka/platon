@@ -3,8 +3,8 @@ interface:
   short_description: 対話の推論過程を解説付きでインライン再生し、静的HTMLのZIPにも変換する
   default_prompt: Use $platon to preview this dialogue inline or export an annotated
     replay ZIP.
-  icon_small: assets/icon.svg
-  icon_large: assets/icon.svg
+  icon_small: assets/icon_bars.svg
+  icon_large: assets/icon_dialogue.svg
 policy:
   products:
   - chatgpt
