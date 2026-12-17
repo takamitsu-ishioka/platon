@@ -11,7 +11,7 @@ fieldset.box{display:flex;gap:6px 28px;align-items:center;flex-wrap:wrap;margin:
 .speech-box{width:100%}.speech-voices{flex-basis:100%;min-width:0;display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:6px 12px;align-items:center}fieldset.box .speech-voice{display:contents}.speech-voice select{justify-self:start;max-width:100%;min-width:0}.speech-voice span{overflow-wrap:anywhere}#speech-status{flex-basis:100%;color:var(--sub);font-size:.8rem}
 #listen{background:var(--accent);color:white;font-weight:bold;padding:8px 20px}
 .embed body{background:none}.embed main{max-width:none;padding:0}.embed :is(header,nav,h2,#memo,#decision){display:none}
-.embed .player{border:0;padding:2px}.embed .controls{margin:0 0 8px;gap:8px}.embed #listen{order:-1;flex-basis:100%;font-size:1.05rem}
+.embed .player{border:0;padding:2px 2px 8px}.embed .controls{margin:0 0 8px;gap:8px}.embed #listen{order:-1;flex-basis:100%;font-size:1.05rem}
 .embed fieldset.box{font-size:.85rem;gap:2px 12px;padding:0 10px 6px}.embed :is(button,select):not(#listen){padding:3px 9px}.embed #speech-status{display:none}
 .embed:not(.started) #screen{display:none}.embed #screen{height:240px}.embed #screen .event-images img{max-height:190px;background:none}.embed #bubble{margin:12px 0 0;padding:8px 12px;font-size:.9rem}
 @media(prefers-color-scheme:dark){#listen{color:#16261e}}

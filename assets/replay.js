@@ -16,10 +16,16 @@
   const embed=/[?&]embed\b/.test((window.location&&window.location.search)||"");
   if(embed){
     document.documentElement.classList.add("embed");
-    // 同じサイトに埋め込まれたら、枠の高さを中身に合わせる。読んでいる途中で動かないよう、縮めない
-    if(window.ResizeObserver)new window.ResizeObserver(()=>{
-      try{const frame=window.frameElement,h=document.querySelector("main").offsetHeight;if(frame&&h>(parseFloat(frame.style.height)||0))frame.style.height=h+"px";}catch(_){}
-    }).observe(document.querySelector("main"));
+    if(window.ResizeObserver)new window.ResizeObserver(()=>fitFrame()).observe(document.querySelector("main"));
+  }
+  // 同じサイトに埋め込まれたら、枠の高さを中身に合わせる。読んでいる途中で動かないよう、縮めない。
+  // 大きさの変化の通知（ResizeObserver）だけでは、解説が出たときに間に合わないことがあるので、表示のたびにも呼ぶ
+  function fitFrame(){
+    if(!embed)return;
+    try{
+      const frame=window.frameElement,h=Math.ceil(document.querySelector("main").getBoundingClientRect().height);
+      if(frame&&h>(parseFloat(frame.style.height)||0))frame.style.height=h+"px";
+    }catch(_){}
   }
   // 同じサイトの別の記録が鳴り始めたら、こちらは止める。声が重ならないようにする
   let channel=null;
@@ -232,6 +238,7 @@
     $("seek").value=index;$("count").textContent=(index+1)+" / "+events.length;
     $("prev").disabled=index===0;$("next").disabled=index===events.length-1;
     screen.scrollTop=top;
+    fitFrame();
     followScroll(smooth);
   }
   function jump(i,complete=true,smooth=false){
