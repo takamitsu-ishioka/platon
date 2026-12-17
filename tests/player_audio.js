@@ -81,7 +81,7 @@ q.ids.play.onclick();assert.equal(q.sources.at(-1),"b1");assert.equal(picture().
 q.ids.seek.oninput({target:{value:"0"}});assert.equal(picture().hidden,false);
 q.ids.play.onclick();assert.equal(picture().hidden,true);
 // If the sound fails, the picture waits for the reading time instead.
-q.audio.onerror();assert.equal(picture().hidden,true);assert.equal(wait(),7*80);
+q.audio.onerror();while(wait()===22)q.tick();assert.equal(picture().hidden,true);assert.equal(wait(),7*80);
 q.tick();assert.equal(picture().hidden,false);
 // Silent, last event: pausing before the picture and playing again does not start over.
 q=open(pictured);q.ids.notes.checked=false;q.ids.play.onclick();
@@ -97,6 +97,14 @@ p=open();p.ids.notes.checked=false;p.ids.next.onclick();p.get("listen").onclick(
 assert.equal(p.ids.count.textContent,"1 / 3");assert.equal(p.ids.notes.checked,true);assert.deepEqual(p.sources,["b1"]);
 p.end();assert.deepEqual(p.sources,["b1","n1"]);assert.equal(p.ids.play.title,"一時停止");
 p.get("listen").onclick();assert.equal(p.sources.at(-1),"b1");assert.equal(p.audio.playing,true);
+// The text grows with the sound, stays where it was paused, and is complete when the sound ends.
+p=open();const line=()=>p.ids.screen.children.filter(n=>/^line/.test(n.className)).at(-1).textContent;
+p.get("listen").onclick();assert.equal(line(),"");
+p.audio.duration=3;p.audio.currentTime=0.9;p.tick();assert.equal(line(),"一");
+p.ids.play.onclick();assert.equal(p.queue.size,0);p.ids.play.onclick();assert.equal(line(),"一");assert.deepEqual(p.sources,["b1"]);
+p.audio.currentTime=1.9;p.tick();assert.equal(line(),"一つ");p.end();assert.equal(line(),"一つ目");
+// Moving to the same event and playing again types it from the start.
+p.audio.currentTime=0;p.ids.seek.oninput({target:{value:"0"}});assert.equal(line(),"一つ目");p.ids.play.onclick();assert.equal(line(),"");
 // Another record on the same site starts: this one stops, and its own start is announced.
 assert.ok(p.posted>0);p.channel.onmessage();assert.equal(p.audio.playing,false);assert.equal(p.ids.play.title,"再生");
 assert.equal(open([{speaker:"A",text:"音声なし"}]).get("listen"),null);

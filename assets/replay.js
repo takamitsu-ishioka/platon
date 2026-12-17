@@ -62,7 +62,22 @@
     if(!job||job.phase!==phase){job={phase};recorded.src=clip(phase);}
     const current=activeSpeech={};
     recorded.defaultPlaybackRate=recorded.playbackRate=Number(speed.value);
-    recorded.onended=()=>{if(activeSpeech!==current)return;activeSpeech=null;job=null;done();};
+    recorded.onended=()=>{
+      if(activeSpeech!==current)return;
+      clearTimeout(speechWatch);speechWatch=null;activeSpeech=null;job=null;
+      if(phase==="body"){chars=Array.from(events[index].text).length;render();}
+      done();
+    };
+    if(phase==="body"){ // 声の進み具合に合わせて、1 文字ずつ伸ばす
+      const length=Array.from(events[index].text).length;
+      const follow=()=>{
+        if(activeSpeech!==current)return;
+        const next=recorded.duration>0?Math.min(length,Math.ceil(length*recorded.currentTime/recorded.duration)):0;
+        if(next>chars){chars=next;render();}
+        speechWatch=setTimeout(follow,40);
+      };
+      follow();
+    }
     const failed=()=>{if(activeSpeech===current)speechFailure();};
     recorded.onerror=failed;
     try{Promise.resolve(recorded.play()).catch(failed);}catch(_){failed();}
@@ -232,7 +247,8 @@
     if(!playing)return;
     const e=events[index], length=Array.from(e.text).length, hold=bodySpoken?0:e.hold_ms||0; // 読み上げた発言は、聞く時間が待ち時間の代わりになる
     if(audioOn()&&!bodySpoken&&voiced("body")){
-      chars=length;resetPicture(false);render();
+      if(!recorded)chars=length;else if(!job)chars=0; // 収録音声は、声に合わせて文字を伸ばす。再開のときは途中から
+      resetPicture(false);render();
       speakStage("body",e.text,()=>{bodySpoken=true;tick();});return;
     }
     if(chars<length){chars=fastOn?length:Math.min(length,chars+2);render();later(tick,22);return;}
