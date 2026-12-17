@@ -1,0 +1,73 @@
+/* Optional dependency-free Node test of recorded audio.
+ * Audio, DOM and timers are test doubles: no sound is played and no browser is used.
+ * Run from the repository root: node tests/player_audio.js
+ */
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+class Element {
+  constructor(tag){
+    this.tag=tag;this.children=[];this.hidden=false;this.checked=true;this.value="";this.listeners={};
+    this.scrollTop=0;this.clientHeight=340;this.scrollHeight=340;
+    this.classList={toggle(){},add(){}};
+  }
+  append(...items){this.children.push(...items);}
+  replaceChildren(...items){this.children=items;}
+  contains(el){return el===this||this.children.some(c=>c.contains(el));}
+  addEventListener(k,fn){this.listeners[k]=fn;}
+  setAttribute(k,v){this[k]=v;}
+  find(test){for(const c of this.children){if(test(c))return c;const f=c.find(test);if(f)return f;}return null;}
+}
+const events=[
+  {speaker:"A",text:"一つ目",commentary:"注釈",audio:{text:"b1",commentary:"n1"}},
+  {speaker:"B",text:"音声なし",commentary:"音声なしの注釈"},
+  {speaker:"A",text:"三つ目",audio:{text:"b3"}}];
+function open(){
+  const ids=Object.fromEntries(["screen","bubble","pause-at-note","speed","notes","seek","count","prev","next","play","fast","reset"].map(id=>[id,new Element(id)]));
+  const controls=new Element("div"),field=new Element("fieldset");
+  ids.speed.value="1";ids.speed.parentElement=field;field.parentElement=controls;
+  const p={ids,queue:new Map(),sources:[],audio:null};let id=0;
+  class Audio{
+    constructor(){p.audio=this;this.playing=false;}
+    set src(v){this.file=v;p.sources.push(v);}
+    play(){this.playing=true;return {catch:fn=>{this.reject=fn;},then(){return this;}};}
+    pause(){this.playing=false;}
+  }
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../assets/replay.js"),"utf8"),{
+    window:{PLATON_EVENTS:events,Audio,addEventListener:(k,fn)=>{p[k]=fn;}},Promise:{resolve:v=>v},
+    document:{documentElement:{lang:"ja"},getElementById:k=>ids[k],createElement:t=>new Element(t)},
+    setTimeout:(fn,delay)=>{p.queue.set(++id,{fn,delay});return id;},clearTimeout:k=>p.queue.delete(k),
+    requestAnimationFrame(){},cancelAnimationFrame(){}});
+  p.get=k=>controls.find(e=>e.id===k);
+  p.end=()=>{assert.ok(p.audio.playing,"expected sound");p.audio.playing=false;p.audio.onended();};
+  p.tick=()=>{const [k,t]=p.queue.entries().next().value;p.queue.delete(k);t.fn();};
+  return p;
+}
+// Off by default, no voice selectors.
+let p=open();
+assert.equal(p.get("speech").checked,false);assert.equal(p.get("speech-voice-0"),null);
+p.ids.play.onclick();p.tick();assert.equal(p.sources.length,0);
+// Body, pause at commentary, commentary.
+p=open();p.get("speech").checked=true;p.get("speech-note").checked=true;
+p.ids.play.onclick();assert.deepEqual(p.sources,["b1"]);
+// Pausing keeps the position: the same source is not loaded again. A late rejection is ignored.
+const late=p.audio.reject;
+p.ids.play.onclick();assert.equal(p.audio.playing,false);late();assert.equal(p.get("speech").checked,true);
+p.ids.play.onclick();assert.equal(p.audio.playing,true);assert.deepEqual(p.sources,["b1"]);
+// Speed applies without restarting.
+p.ids.speed.value="2";p.ids.speed.listeners.change();
+assert.equal(p.audio.playbackRate,2);assert.equal(p.audio.playing,true);assert.deepEqual(p.sources,["b1"]);
+p.end();assert.equal(p.ids.play.title,"再生");
+p.ids.play.onclick();assert.deepEqual(p.sources,["b1","n1"]);p.end();p.tick();
+// An event without audio is typed and does not stop the sound of later ones.
+assert.equal(p.sources.length,2);
+p.ids["pause-at-note"].checked=false;
+for(let i=0;i<9&&p.sources.length<3;i++)p.tick();
+assert.equal(p.sources.at(-1),"b3");
+// Fast forward is silent; seeking restarts the clip; leaving stops.
+p.ids.fast.onclick();assert.equal(p.audio.playing,false);
+p.ids.seek.oninput({target:{value:"0"}});p.ids.play.onclick();assert.equal(p.sources.at(-1),"b1");
+p.pagehide();assert.equal(p.audio.playing,false);
+// A failure falls back to text.
+p.ids.play.onclick();p.audio.onerror();
+assert.equal(p.get("speech").checked,false);assert.equal(p.ids.play.title,"一時停止");
+console.log("Player audio OK: off by default, no selectors, pause/resume position, commentary, speed, events without audio, fast forward, seek, leaving, failure.");

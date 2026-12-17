@@ -4,8 +4,8 @@ import html
 import json
 import sys
 from pathlib import Path
-from build import ASSETS, UI, render, render_images, serialize, validate
-from media import inline_sources, load_images
+from build import ASSETS, UI, render, render_audio_credit, render_images, serialize, validate
+from media import inline_audio, inline_sources, load_audio, load_images
 
 # Headings of the two collapsed parts, per page language.
 DETAILS = {
@@ -16,7 +16,9 @@ DETAILS = {
 
 def fragment(data, root=None):
     validate(data)
-    sources = inline_sources(load_images(data, root if root is not None else Path.cwd()))
+    root = root if root is not None else Path.cwd()
+    sources = inline_sources(load_images(data, root))
+    sounds = inline_audio(load_audio(data, root))
     lang = data.get("lang", "ja")
     ui, details = UI[lang], DETAILS[lang]
     # Reuse the exact player markup and controls from the original template.
@@ -30,6 +32,8 @@ def fragment(data, root=None):
     for event in inline_events:
         for image in event.get("images", []):
             image["src"] = sources[image["src"]]
+        if "audio" in event:
+            event["audio"] = {key: sounds[src] for key, src in event["audio"].items()}
     events = serialize(inline_events).rstrip().replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     css = (ASSETS / "style.css").read_text(encoding="utf-8")
     js = (ASSETS / "replay.js").read_text(encoding="utf-8")
@@ -37,7 +41,7 @@ def fragment(data, root=None):
     memo = document.split('<section id="memo"><h2>' + ui["memo_heading"] + '</h2>', 1)[1].split('</section></main>', 1)[0]
     return (
         "<style>\n" + css + "\nmain{padding:12px 4px}h2{margin-top:8px}details{margin-top:12px}summary{cursor:pointer}\n</style>\n"
-        + '<main><p>' + html.escape(data["summary"]) + '</p><p class="muted">' + html.escape(data["provenance"]) + '</p>'
+        + '<main><p>' + html.escape(data["summary"]) + '</p><p class="muted">' + html.escape(data["provenance"]) + '</p>' + render_audio_credit(data)
         + player + '<details><summary>' + details["decisions"] + '</summary><ul>' + decisions + '</ul></details>'
         + '<details><summary>' + details["memo"] + '</summary>' + memo + '</details></main>\n'
         # The player reads the page language from the root element; a fragment has none of its own.

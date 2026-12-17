@@ -46,6 +46,36 @@ class TestMedia(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate(data)
 
+    def test_audio(self):
+        data = copy.deepcopy(LEGACY)
+        data["events"][0].update(commentary="note", audio={"text": "media/v1.mp3", "commentary": "media/v2.mp3"})
+        with self.assertRaises(ValueError):  # no credit
+            validate(data)
+        data["audio_credit"] = "<voice>"
+        (self.root / "media/v1.mp3").write_bytes(b"\xff\xfb\x90\x00one")
+        with self.assertRaises(OSError):  # v2 is missing
+            self.build(data, "missing.zip")
+        (self.root / "media/v2.mp3").write_bytes(b"ID3two")
+        with zipfile.ZipFile(self.build(data, "audio.zip")) as archive:
+            self.assertEqual(archive.read("media/v2.mp3"), b"ID3two")
+            self.assertIn("&lt;voice&gt;", archive.read("index.html").decode())
+        inline = fragment(data, self.root)
+        self.assertIn("data:audio/mpeg;base64,", inline)
+        self.assertNotIn("media/v1.mp3", inline)
+        (self.root / "media/v2.mp3").write_bytes(b"RIFFxxxx")
+        with self.assertRaises(ValueError):
+            self.build(data, "bad.zip")
+        for bad in ({}, {"text": "v.mp3"}, {"text": "media/v.wav"}, {"text": "media/../v.mp3"}, {"other": "media/v1.mp3"}, "media/v1.mp3", None):
+            data["events"][0]["audio"] = bad
+            with self.assertRaises(ValueError):
+                validate(data)
+        data["events"][0]["audio"] = {"commentary": "media/v2.mp3"}
+        del data["events"][0]["commentary"]
+        with self.assertRaises(ValueError):
+            validate(data)
+        with self.assertRaises(ValueError):  # a credit without audio
+            validate(dict(LEGACY, audio_credit="x"))
+
     def test_hold_ms(self):
         data = copy.deepcopy(LEGACY)
         for good in (1, 1500, 60000):

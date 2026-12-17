@@ -8,16 +8,21 @@
   let index=0, chars=0, timer=null, playing=false, noteShown=false;
   let fastOn=false;
   const english=document.documentElement.lang==="en";
-  const S=english?{title:"Speech",body:"Read dialogue",note:"Read commentary",unavailable:"No local speech voice available.",failed:"Speech unavailable; continuing silently.",local:"Local voices only. Paused speech resumes at the start of its current chunk.",commentary:"Commentary voice"}:{title:"読み上げ",body:"対話",note:"解説",unavailable:"ローカル音声がありません。",failed:"音声を再生できないため、文字再生を続けます。",local:"端末内の音声のみ使用。一時停止後は読み上げ中の区切りの先頭から再開します。",commentary:"解説の音声"};
+  const S=english?{title:"Speech",body:"Read dialogue",note:"Read commentary",unavailable:"No local speech voice available.",failed:"Speech unavailable; continuing silently.",local:"Local voices only. Paused speech resumes at the start of its current chunk.",commentary:"Commentary voice",recorded:"Plays the recorded audio included with this page. Resumes where it was paused."}:{title:"読み上げ",body:"対話",note:"解説",unavailable:"ローカル音声がありません。",failed:"音声を再生できないため、文字再生を続けます。",local:"端末内の音声のみ使用。一時停止後は読み上げ中の区切りの先頭から再開します。",commentary:"解説の音声",recorded:"同梱の収録音声を再生します。一時停止した位置から再開します。"};
   let synth=null;
   try{if(window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==="function")synth=window.speechSynthesis;}catch(_){}
   let speech=null,readNote=null,speechStatus=null,localVoices=[],voiceControls=new Map(),noteVoice=null;
   let bodySpoken=false,noteSpoken=false,audioFinished=false,job=null,activeSpeech=null,speechWatch=null;
   const resetSpeechProgress=()=>{bodySpoken=false;noteSpoken=false;audioFinished=false;job=null;};
-  const audioOn=()=>!!(synth&&speech&&speech.checked&&!speech.disabled&&!fastOn); // 早送り中は読まない
+  // Recorded audio files replace device voices when the record has any.
+  const recorded=events.some(e=>e.audio)&&typeof window.Audio==="function"?new window.Audio():null;
+  const clip=phase=>(events[index].audio||{})[phase==="note"?"commentary":"text"];
+  const voiced=phase=>!recorded||!!clip(phase); // 収録音声の無い発言は、文字だけで進める
+  const noteOn=()=>audioOn()&&!!readNote&&readNote.checked&&voiced("note");
+  const audioOn=()=>!!((recorded||synth)&&speech&&speech.checked&&!speech.disabled&&!fastOn); // 早送り中は読まない
   function cancelSpeech(){
     clearTimeout(speechWatch);speechWatch=null;
-    if(activeSpeech){activeSpeech=null;try{synth.cancel();}catch(_){}}
+    if(activeSpeech){activeSpeech=null;try{if(recorded)recorded.pause();else synth.cancel();}catch(_){}}
   }
   function voiceFor(phase){
     const control=phase==="note"?noteVoice:voiceControls.get(events[index].speaker);
@@ -36,8 +41,18 @@
     cancelSpeech();speech.checked=false;speechStatus.textContent=S.failed;job=null;
     if(playing)tick();
   }
+  function playClip(phase,done){
+    if(!job||job.phase!==phase){job={phase};recorded.src=clip(phase);}
+    const current=activeSpeech={};
+    recorded.defaultPlaybackRate=recorded.playbackRate=Number(speed.value);
+    recorded.onended=()=>{if(activeSpeech!==current)return;activeSpeech=null;job=null;done();};
+    const failed=()=>{if(activeSpeech===current)speechFailure();};
+    recorded.onerror=failed;
+    try{Promise.resolve(recorded.play()).catch(failed);}catch(_){failed();}
+  }
   function speakStage(phase,text,done){
     if(activeSpeech)return;
+    if(recorded){playClip(phase,done);return;}
     if(!job||job.phase!==phase)job={phase,parts:chunks(text),next:0};
     if(job.next===job.parts.length){job=null;done();return;}
     const voice=voiceFor(phase);
@@ -72,6 +87,15 @@
     }
     const hasNotes=events.some(e=>e.commentary);
     speech=checkbox("speech",S.body);if(hasNotes)readNote=checkbox("speech-note",S.note);
+    if(recorded){
+      speechStatus=document.createElement("small");speechStatus.id="speech-status";speechStatus.setAttribute("role","status");speechStatus.textContent=S.recorded;field.append(speechStatus);
+      parent.append(field);
+      speech.onchange=()=>{if(speech.checked)speechStatus.textContent=S.recorded;audioSettingChanged();};
+      if(readNote)readNote.onchange=audioSettingChanged;
+      speed.addEventListener("change",()=>{if(audioOn())audioSettingChanged();});
+      window.addEventListener("pagehide",stop);
+      return;
+    }
     const voices=document.createElement("div");voices.className="speech-voices";field.append(voices);
     function voiceControl(label,id){
       const wrapper=document.createElement("label"),text=document.createElement("span"),select=document.createElement("select");
@@ -184,7 +208,7 @@
   function tick(){
     if(!playing)return;
     const e=events[index], length=Array.from(e.text).length, hold=bodySpoken?0:e.hold_ms||0; // 読み上げた発言は、聞く時間が待ち時間の代わりになる
-    if(audioOn()&&!bodySpoken){
+    if(audioOn()&&!bodySpoken&&voiced("body")){
       chars=length;render();
       speakStage("body",e.text,()=>{bodySpoken=true;tick();});return;
     }
@@ -192,9 +216,9 @@
     if(!noteShown&&notes.checked&&e.commentary){
       noteShown=true;render();
       if(pauseAtNote.checked){stop();return;}
-      if(!(audioOn()&&readNote.checked)){later(advance,Math.max(1800,e.commentary.length*80,hold));return;}
+      if(!noteOn()){later(advance,Math.max(1800,e.commentary.length*80,hold));return;}
     }
-    if(audioOn()&&readNote&&readNote.checked&&notes.checked&&noteShown&&e.commentary&&!noteSpoken){
+    if(noteOn()&&notes.checked&&noteShown&&e.commentary&&!noteSpoken){
       speakStage("note",e.commentary,()=>{noteSpoken=true;tick();});return;
     }
     later(advance,Math.max(e.images&&e.images.length?1800:500,hold));

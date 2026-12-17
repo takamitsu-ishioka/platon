@@ -6,7 +6,7 @@ import sys
 import zipfile
 from pathlib import Path
 from string import Template
-from media import load_images, validate_ref
+from media import load_audio, load_images, validate_audio, validate_ref
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
@@ -19,7 +19,7 @@ UI = {
         "seek": "再生位置", "screen": "対話の再生画面",
         "noscript": "再生にはJavaScriptが必要です。以下の静的対話メモはそのまま読めます。",
         "decision_heading": "決定事項と棄却した枝", "memo_heading": "対話メモ（静的表示）",
-        "annotation": "解説（追加注釈）", "no_decisions": "記録なし",
+        "annotation": "解説（追加注釈）", "audio_credit": "音声", "no_decisions": "記録なし",
     },
     "en": {
         "tagline": "A moving view of reasoning", "nav_replay": "Replay", "nav_memo": "Transcript", "nav_decision": "Decisions",
@@ -28,7 +28,7 @@ UI = {
         "seek": "Replay position", "screen": "Dialogue replay",
         "noscript": "Replay needs JavaScript. The static transcript below is readable as is.",
         "decision_heading": "Decisions and rejected branches", "memo_heading": "Transcript (static)",
-        "annotation": "Commentary", "no_decisions": "None recorded",
+        "annotation": "Commentary", "audio_credit": "Audio", "no_decisions": "None recorded",
     },
 }
 
@@ -43,8 +43,8 @@ def nonempty(value, where):
 
 def validate(data):
     required = {"title", "date_label", "summary", "provenance", "decisions", "events"}
-    if not isinstance(data, dict) or not required <= data.keys() or data.keys() - required - {"lang", "card"}:
-        raise ValueError(f"root: expected exactly {sorted(required)} and optionally lang and card")
+    if not isinstance(data, dict) or not required <= data.keys() or data.keys() - required - {"lang", "card", "audio_credit"}:
+        raise ValueError(f"root: expected exactly {sorted(required)} and optionally lang, card and audio_credit")
     if "lang" in data and data["lang"] not in UI:
         raise ValueError(f"lang: expected one of {sorted(UI)}")
     if "card" in data:
@@ -65,7 +65,7 @@ def validate(data):
     if not isinstance(data["events"], list) or not data["events"]:
         raise ValueError("events: expected a nonempty array")
     for i, event in enumerate(data["events"]):
-        if not isinstance(event, dict) or not {"speaker", "text"} <= event.keys() or event.keys() - {"speaker", "text", "commentary", "images", "hold_ms", "strong"}:
+        if not isinstance(event, dict) or not {"speaker", "text"} <= event.keys() or event.keys() - {"speaker", "text", "commentary", "images", "hold_ms", "strong", "audio"}:
             raise ValueError(f"events[{i}]: invalid event fields")
         for key, value in event.items():
             if key == "images":
@@ -73,6 +73,8 @@ def validate(data):
                     raise ValueError(f"events[{i}].images: expected an array")
                 for j, image in enumerate(value):
                     validate_ref(image, f"events[{i}].images[{j}]")
+            elif key == "audio":
+                validate_audio(value, "commentary" in event, f"events[{i}].audio")
             elif key == "hold_ms":
                 if type(value) is not int or not 1 <= value <= 60000:
                     raise ValueError(f"events[{i}].hold_ms: expected an integer from 1 to 60000")
@@ -81,6 +83,12 @@ def validate(data):
                     raise ValueError(f"events[{i}].strong: expected true (omit it otherwise)")
             else:
                 nonempty(value, f"events[{i}].{key}")
+
+    # Voice licenses commonly require a credit, so audio without one is an error.
+    if any("audio" in event for event in data["events"]) != ("audio_credit" in data):
+        raise ValueError("audio_credit: required when any event has audio, and only then")
+    if "audio_credit" in data:
+        nonempty(data["audio_credit"], "audio_credit")
 
 
 def serialize(data):
@@ -111,6 +119,13 @@ def render_card(data):
     return "".join(f'<meta {kind}="{name}" content="{html.escape(value)}">' for kind, name, value in tags)
 
 
+def render_audio_credit(data):
+    if "audio_credit" not in data:
+        return ""
+    label = UI[data.get("lang", "ja")]["audio_credit"]
+    return '<p class="muted">' + html.escape(label + ": " + data["audio_credit"]) + '</p>'
+
+
 def render(data, image_sources=None):
     esc = html.escape
     lang = data.get("lang", "ja")
@@ -130,8 +145,9 @@ def render(data, image_sources=None):
         page_title=esc("PLATON — " + data["title"]),
         date_label=esc(data["date_label"]), title=esc(data["title"]),
         summary=esc(data["summary"]), provenance=esc(data["provenance"]),
+        audio_credit=render_audio_credit(data),
         card=render_card(data), decisions=decisions, memo="\n".join(memo),
-        lang=lang, **{k: esc(v) for k, v in ui.items() if k not in ("annotation", "no_decisions")},
+        lang=lang, **{k: esc(v) for k, v in ui.items() if k not in ("annotation", "no_decisions", "audio_credit")},
     )
 
 
@@ -139,6 +155,7 @@ def build(source, output):
     data = json.loads(source.read_text(encoding="utf-8"))
     validate(data)
     media = load_images(data, source.parent)
+    media.update(load_audio(data, source.parent))
     entries = {
         "index.html": render(data).encode("utf-8"),
         "replay.json": serialize(data).encode("utf-8"),

@@ -36,7 +36,7 @@ The top level of this repository is, as it is, in the form of a ChatGPT skill.
 | `SKILL.md`, `agents/openai.yaml` | The skill's description and registration information |
 | `references/` | The data format (exchange.md) and the inline playback procedure (inline.md) |
 | `scripts/` | `build.py` (creates the ZIP, including data validation), `inline.py` (creates the HTML for inline use) |
-| `tests/` | Regression tests (`python3 -B -m unittest discover -s tests`, optionally `node tests/player_state.js`, `node tests/player_speech.js`) |
+| `tests/` | Regression tests (`python3 -B -m unittest discover -s tests`, optionally `node tests/player_state.js`, `node tests/player_speech.js`, `node tests/player_audio.js`) |
 | `assets/` | Fixed playback components (HTML template, `replay.js`, `style.css`, icons) |
 
 ## Status
@@ -46,7 +46,7 @@ On 2026-12-15, the components of the ChatGPT skill were moved here without modif
 
 The control buttons work as follows. ⏮ goes back to the start, ▶/⏸ plays continuously or pauses, ⏩ next to it fast-forwards (as fast as possible, with no waits; press again to return to the selected speed), and ❮/❯ steps back or forward one event at a time. Hovering over a button shows its name. The settings are split into two framed groups, "解説" (commentary) and "速度" (speed). In the commentary group you choose whether to show commentary and whether to pause when commentary appears (on 2026-12-15 this replaced the three modes: auto, semi-auto and manual).  
 
-In the "読み上げ" (speech) group you choose whether to have the dialogue and the commentary read aloud, and a voice for each speaker (off at first). Only voices installed on the device are used, so no server or network is needed. Nothing is read during fast-forward. On a device without voices, playback is text only. Misreadings do occur.  
+In the "読み上げ" (speech) group you choose whether to have the dialogue and the commentary read aloud, and a voice for each speaker (off at first). Only voices installed on the device are used, so no server or network is needed. Nothing is read during fast-forward. If the input JSON includes recorded audio (`audio`, MP3), it is played instead of the device voices; the voice selectors are not shown, and the audio credit (`audio_credit`, required) appears below the source note. Recorded audio follows the terms of each voice and is not covered by the license of this repository. On a device without voices, playback is text only. Misreadings do occur.  
 
 ## Terms of Use
 

@@ -1,10 +1,11 @@
-"""Validate local, inert image references shared by ZIP and inline playback."""
+"""Validate local, inert image and audio references shared by ZIP and inline playback."""
 import base64
 import re
 import zlib
 import xml.etree.ElementTree as ET
 
 IMAGE_PATH = re.compile(r"media/[A-Za-z0-9][A-Za-z0-9_-]*\.(png|svg)", re.ASCII)
+AUDIO_PATH = re.compile(r"media/[A-Za-z0-9][A-Za-z0-9_-]*\.mp3", re.ASCII)
 SVG_NS = "{http://www.w3.org/2000/svg}"
 SVG_TAGS = set("svg g defs title desc rect circle ellipse line polyline polygon path text tspan marker linearGradient radialGradient stop clipPath".split())
 SVG_ATTRS = set(("id viewBox width height x y x1 y1 x2 y2 cx cy r rx ry d points dx dy "
@@ -24,6 +25,16 @@ def validate_ref(image, where):
         raise ValueError(f"{where}.src: expected media/NAME.png or media/NAME.svg")
     if not isinstance(image["alt"], str) or not image["alt"].strip():
         raise ValueError(f"{where}.alt: expected nonempty alternative text")
+
+
+def validate_audio(audio, has_commentary, where):
+    if not isinstance(audio, dict) or not audio or audio.keys() - {"text", "commentary"}:
+        raise ValueError(f"{where}: expected text and/or commentary")
+    if "commentary" in audio and not has_commentary:
+        raise ValueError(f"{where}.commentary: the event has no commentary")
+    for key, src in audio.items():
+        if not isinstance(src, str) or not AUDIO_PATH.fullmatch(src):
+            raise ValueError(f"{where}.{key}: expected media/NAME.mp3")
 
 
 def validate_svg(payload, where):
@@ -114,6 +125,27 @@ def load_images(data, root):
                 validate_png(payload, src)
             payloads[src] = payload
     return payloads
+
+
+def load_audio(data, root):
+    """Read each referenced MP3 once; checks the signature, does not decode the sound."""
+    payloads = {}
+    root = root.resolve()
+    for src in (src for event in data["events"] for src in event.get("audio", {}).values()):
+        path = root / src
+        if path.parent.is_symlink() or path.is_symlink():
+            raise ValueError(f"{src}: symbolic links are not allowed")
+        if not path.is_file():
+            raise OSError(f"{src}: expected a regular audio file")
+        payload = path.read_bytes()
+        if not (payload[:3] == b"ID3" or (len(payload) > 3 and payload[0] == 0xFF and payload[1] & 0xE6 == 0xE2)):
+            raise ValueError(f"{src}: invalid MP3 signature")
+        payloads[src] = payload
+    return payloads
+
+
+def inline_audio(payloads):
+    return {src: "data:audio/mpeg;base64," + base64.b64encode(payload).decode("ascii") for src, payload in payloads.items()}
 
 
 def inline_sources(payloads):

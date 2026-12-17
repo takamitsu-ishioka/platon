@@ -1,6 +1,6 @@
 # Exchange format (UTF-8 JSON)
 
-One object. No extra fields. All root fields are required except lang and card; event commentary, images, hold_ms and strong are optional.
+One object. No extra fields. All root fields are required except lang, card and audio_credit; event commentary, images, hold_ms, strong and audio are optional.
 
 - title: nonempty string (human-facing title)
 - date_label: nonempty string (date or explicit "日付不明", do not guess)
@@ -9,9 +9,11 @@ One object. No extra fields. All root fields are required except lang and card; 
 - decisions: array of strings (chosen branches, rejected branches, unresolved or "未決定"; empty if none recorded)
 - lang: optional, "ja" (default) or "en". Selects the wording of the page interface (buttons, headings, labels). It does not translate anything: every string in the JSON is shown as written. Omit it for Japanese records; an omitted lang and "ja" build the same bytes.
 - card: optional object with exactly url and image. Adds the metadata that lets X and other services show a link card (title, summary, picture) when the page URL is posted. url is the public https address of the page folder, ending in `/`; image is one image reference, PNG only (1200×630 recommended). The page itself loads nothing from it. Add it only when the publication address is decided, and check the picture for sensitive information, because it appears outside the page. An omitted card builds the same bytes as before.
-- events: nonempty chronological array of objects, each with speaker (nonempty string), text (nonempty string), optional commentary (nonempty string), optional images (array of image references in display order), optional hold_ms (integer, 1 to 60000), and optional strong (true).
+- audio_credit: required when any event has audio, and not allowed otherwise. Nonempty string naming the voices and the synthesis software or performers, and stating that the audio files follow their own terms, not the license of the page. Shown in the page header.
+- events: nonempty chronological array of objects, each with speaker (nonempty string), text (nonempty string), optional commentary (nonempty string), optional images (array of image references in display order), optional hold_ms (integer, 1 to 60000), optional strong (true), and optional audio.
 - strong: shows the whole text of the event in bold, in both views. Omit it unless true. Do not use it on an utterance in 原文版, because emphasis is an edit.
 - hold_ms: the minimum wait in milliseconds at 1× after the event has been fully shown, before playback moves on. It is divided by the playback speed, like the other waits, and never shortens them (500 for text, 1800 with images). Use it to let a short but important utterance stay, for example every utterance of one speaker. It changes timing only, not the text, so it can be used in 原文版.
+- audio: recorded sound for the event, an object with text and/or commentary, each a local path `media/NAME.mp3` (same naming rules as images). commentary requires the event to have commentary. The sound must read the recorded words; corrected readings belong in the synthesis step, never in text. If any event has audio, the player uses only these files and shows no device voice selectors; events without audio play as text. Sound is off until the viewer turns it on. The MP3 signature is checked, the sound is not decoded, so listen before delivery. Check that the voice's terms allow distribution.
 
 Speaker labels distinguish verbatim quotations and summaries where applicable. Commentary is the view author's newly generated observation, not a source participant's remark. Preserve paragraph breaks in text. No HTML or markdown is required: all strings are rendered as plain text.
 
@@ -44,6 +46,6 @@ Example (fictional):
 
 Supply the example image at `media/diagram.svg` next to the JSON, or omit the images field to run it without external files.
 
-Output: a ZIP containing index.html, style.css, replay.js, replay_data.js and replay.json, plus only the referenced media files (if any). The last is the edited, privacy-checked input representation, not the original private source. The JS data is derived from JSON. The source transcript remains outside the ZIP unless a user explicitly requests otherwise.
+Output: a ZIP containing index.html, style.css, replay.js, replay_data.js and replay.json, plus only the referenced image and audio files (if any). The last is the edited, privacy-checked input representation, not the original private source. The JS data is derived from JSON. The source transcript remains outside the ZIP unless a user explicitly requests otherwise.
 
 Inline preview uses the same JSON and the same player; build the self-contained HTML fragment using scripts/inline.py and the instructions in inline.md. No separate data format is introduced.
