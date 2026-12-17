@@ -38,6 +38,7 @@ python3 -B scripts/inline.py <input.json>            # インライン再生用�
 | `scripts/` | `build.py`（ZIP を作る。データの検査を含む）、`inline.py`（インライン用 HTML を作る）、`media.py`（画像の検査・読み込み） |
 | `tests/` | 回帰テスト（`python3 -B -m unittest discover -s tests`、任意で `node tests/player_state.js`、`node tests/player_speech.js`、`node tests/player_audio.js`） |
 | `assets/` | 固定の再生部品（HTML テンプレート、`replay.js`、`style.css`、アイコン） |
+| `aivis_speech/platon_voice_kit/` | 収録音声つきの記録を作る部品（AivisSpeech を使う。再生だけなら不要。[README](aivis_speech/platon_voice_kit/README.md)） |
 
 ## 状態
 

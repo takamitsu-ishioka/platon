@@ -38,6 +38,7 @@ The top level of this repository is, as it is, in the form of a ChatGPT skill.
 | `scripts/` | `build.py` (creates the ZIP, including data validation), `inline.py` (creates the HTML for inline use) |
 | `tests/` | Regression tests (`python3 -B -m unittest discover -s tests`, optionally `node tests/player_state.js`, `node tests/player_speech.js`, `node tests/player_audio.js`) |
 | `assets/` | Fixed playback components (HTML template, `replay.js`, `style.css`, icons) |
+| `aivis_speech/platon_voice_kit/` | Tools for making a recording with recorded audio (uses AivisSpeech; not needed for playback. [README](aivis_speech/platon_voice_kit/README.en.md)) |
 
 ## Status
 

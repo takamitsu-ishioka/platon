@@ -1,0 +1,4 @@
+# Generated files; see README.md
+_*
+voice_*.mp3
+__pycache__/
