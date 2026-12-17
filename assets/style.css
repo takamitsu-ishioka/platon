@@ -8,3 +8,4 @@ fieldset.box{display:flex;gap:6px 28px;align-items:center;flex-wrap:wrap;margin:
 .event-images[hidden]{display:none}
 .event-images img{display:block;max-width:100%;height:auto;margin:8px auto;border-radius:6px;background:white}
 #screen .event-images img{max-height:300px;width:auto;object-fit:contain}
+.speech-box{width:100%}.speech-voices{flex-basis:100%;min-width:0;display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:6px 12px;align-items:center}fieldset.box .speech-voice{display:contents}.speech-voice select{justify-self:start;max-width:100%;min-width:0}.speech-voice span{overflow-wrap:anywhere}#speech-status{flex-basis:100%;color:var(--sub);font-size:.8rem}

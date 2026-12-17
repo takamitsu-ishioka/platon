@@ -6,11 +6,109 @@
   const pauseAtNote = $("pause-at-note"), speed = $("speed"), notes = $("notes");
   const L=document.documentElement.lang==="en"?{play:"Play",pause:"Pause",note:"Commentary: "}:{play:"再生",pause:"一時停止",note:"解説： "};
   let index=0, chars=0, timer=null, playing=false, noteShown=false;
+  let fastOn=false;
+  const english=document.documentElement.lang==="en";
+  const S=english?{title:"Speech",body:"Read dialogue",note:"Read commentary",unavailable:"No local speech voice available.",failed:"Speech unavailable; continuing silently.",local:"Local voices only. Paused speech resumes at the start of its current chunk.",commentary:"Commentary voice"}:{title:"読み上げ",body:"対話",note:"解説",unavailable:"ローカル音声がありません。",failed:"音声を再生できないため、文字再生を続けます。",local:"端末内の音声のみ使用。一時停止後は読み上げ中の区切りの先頭から再開します。",commentary:"解説の音声"};
+  let synth=null;
+  try{if(window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==="function")synth=window.speechSynthesis;}catch(_){}
+  let speech=null,readNote=null,speechStatus=null,localVoices=[],voiceControls=new Map(),noteVoice=null;
+  let bodySpoken=false,noteSpoken=false,audioFinished=false,job=null,activeSpeech=null,speechWatch=null;
+  const resetSpeechProgress=()=>{bodySpoken=false;noteSpoken=false;audioFinished=false;job=null;};
+  const audioOn=()=>!!(synth&&speech&&speech.checked&&!speech.disabled&&!fastOn); // 早送り中は読まない
+  function cancelSpeech(){
+    clearTimeout(speechWatch);speechWatch=null;
+    if(activeSpeech){activeSpeech=null;try{synth.cancel();}catch(_){}}
+  }
+  function voiceFor(phase){
+    const control=phase==="note"?noteVoice:voiceControls.get(events[index].speaker);
+    return control&&localVoices.find(v=>v.voiceURI===control.value&&v.localService===true);
+  }
+  function chunks(text){
+    // Short utterances avoid browser limits on long speech requests.
+    const out=[];let part="";
+    for(const c of Array.from(text)){
+      part+=c;
+      if(part.length>=160||(/[。！？.!?\n]/u.test(c)&&part.length>=35)){if(part.trim())out.push(part);part="";}
+    }
+    if(part.trim())out.push(part);return out;
+  }
+  function speechFailure(){
+    cancelSpeech();speech.checked=false;speechStatus.textContent=S.failed;job=null;
+    if(playing)tick();
+  }
+  function speakStage(phase,text,done){
+    if(activeSpeech)return;
+    if(!job||job.phase!==phase)job={phase,parts:chunks(text),next:0};
+    if(job.next===job.parts.length){job=null;done();return;}
+    const voice=voiceFor(phase);
+    if(!voice){speechFailure();return;}
+    let utterance;
+    try{
+      utterance=new window.SpeechSynthesisUtterance(job.parts[job.next]);
+      utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=Number(speed.value);
+      const current=job;
+      activeSpeech=utterance;
+      utterance.onend=()=>{
+        if(activeSpeech!==utterance||!playing||job!==current)return;
+        clearTimeout(speechWatch);speechWatch=null;activeSpeech=null;current.next++;speakStage(phase,text,done);
+      };
+      utterance.onerror=()=>{if(activeSpeech===utterance)speechFailure();};
+      speechWatch=setTimeout(()=>{if(activeSpeech===utterance)speechFailure();},Math.max(30000,utterance.text.length*700/utterance.rate));
+      synth.speak(utterance);
+    }catch(_){speechFailure();}
+  }
+  function audioSettingChanged(){
+    if(!playing)return;
+    clearTimeout(timer);timer=null;cancelSpeech();tick();
+  }
+  function installSpeech(){
+    const parent=speed.parentElement&&speed.parentElement.parentElement;
+    if(!parent)return;
+    const field=document.createElement("fieldset");field.className="box speech-box";
+    const legend=document.createElement("legend");legend.textContent=S.title;field.append(legend);
+    function checkbox(id,label){
+      const wrapper=document.createElement("label"),input=document.createElement("input"),text=document.createElement("span");
+      input.type="checkbox";input.id=id;input.checked=false;text.textContent=label;wrapper.append(input,text);field.append(wrapper);return input;
+    }
+    const hasNotes=events.some(e=>e.commentary);
+    speech=checkbox("speech",S.body);if(hasNotes)readNote=checkbox("speech-note",S.note);
+    const voices=document.createElement("div");voices.className="speech-voices";field.append(voices);
+    function voiceControl(label,id){
+      const wrapper=document.createElement("label"),text=document.createElement("span"),select=document.createElement("select");
+      text.textContent=label;select.id=id;select.setAttribute("aria-label",label);
+      wrapper.className="speech-voice";wrapper.append(text,select);voices.append(wrapper);
+      select.onchange=audioSettingChanged;return select;
+    }
+    for(const speaker of new Set(events.map(e=>e.speaker)))voiceControls.set(speaker,voiceControl(speaker,"speech-voice-"+voiceControls.size));
+    if(hasNotes)noteVoice=voiceControl(S.commentary,"speech-note-voice");
+    speechStatus=document.createElement("small");speechStatus.id="speech-status";speechStatus.setAttribute("role","status");field.append(speechStatus);
+    parent.append(field);
+    function refresh(){
+      try{localVoices=synth?Array.from(synth.getVoices()).filter(v=>v.localService===true):[];}catch(_){localVoices=[];}
+      const lang=(document.documentElement.lang||"ja").toLowerCase();
+      const preferred=localVoices.filter(v=>v.lang.toLowerCase().split("-")[0]===lang.split("-")[0]);
+      const defaults=preferred.length?preferred:localVoices;
+      [...voiceControls.values(),...(noteVoice?[noteVoice]:[])].forEach((select,i)=>{
+        const old=select.value;select.replaceChildren();
+        for(const voice of localVoices){const o=document.createElement("option");o.value=voice.voiceURI;o.textContent=voice.name+" ("+voice.lang+")";select.append(o);}
+        select.value=localVoices.some(v=>v.voiceURI===old)?old:(defaults.length?defaults[i%defaults.length].voiceURI:"");
+        select.disabled=!localVoices.length;
+      });
+      speech.disabled=!localVoices.length;if(readNote)readNote.disabled=speech.disabled;
+      speechStatus.textContent=localVoices.length?S.local:S.unavailable;
+      if(!localVoices.length&&speech.checked){speech.checked=false;audioSettingChanged();}
+    }
+    speech.onchange=()=>{if(speech.checked)speechStatus.textContent=S.local;audioSettingChanged();};
+    if(readNote)readNote.onchange=audioSettingChanged;
+    speed.addEventListener("change",()=>{if(audioOn())audioSettingChanged();});
+    if(synth&&typeof synth.addEventListener==="function")synth.addEventListener("voiceschanged",refresh);
+    if(synth)window.addEventListener("pagehide",stop); // ページを離れたら読むのをやめる
+    refresh();
+  }
   $("seek").max=events.length-1;
   const showPlay=on=>{const b=$("play"),label=on?L.pause:L.play;b.textContent=on?"⏸\ufe0e":"▶\ufe0e";b.title=label;b.setAttribute("aria-label",label);};
-  let fastOn=false;
   const setFast=on=>{fastOn=on;$("fast").setAttribute("aria-pressed",String(on));};
-  const stop=()=>{clearTimeout(timer);timer=null;playing=false;setFast(false);showPlay(false);};
+  const stop=()=>{clearTimeout(timer);timer=null;playing=false;setFast(false);cancelSpeech();showPlay(false);};
   let scrollFrame=null, scrollStart=null, scrollFrom=0, scrollTarget=0;
   function followScroll(smooth){
     scrollTarget=Math.max(0,screen.scrollHeight-screen.clientHeight);
@@ -73,27 +171,34 @@
     followScroll(smooth);
   }
   function jump(i,complete=true,smooth=false){
-    stop();index=Math.max(0,Math.min(events.length-1,i));
+    stop();resetSpeechProgress();index=Math.max(0,Math.min(events.length-1,i));
     chars=complete?Array.from(events[index].text).length:0;noteShown=complete;render(smooth);
   }
   function later(fn,ms){timer=setTimeout(fn,fastOn?0:ms/Number(speed.value));}
   function advance(){
-    if(index===events.length-1){stop();return;}
-    index++;chars=0;noteShown=false;render();tick();
+    if(index===events.length-1){audioFinished=true;stop();return;}
+    resetSpeechProgress();index++;chars=0;noteShown=false;render();tick();
   }
   function tick(){
     if(!playing)return;
-    const e=events[index], length=Array.from(e.text).length, hold=e.hold_ms||0;
+    const e=events[index], length=Array.from(e.text).length, hold=bodySpoken?0:e.hold_ms||0; // 読み上げた発言は、聞く時間が待ち時間の代わりになる
+    if(audioOn()&&!bodySpoken){
+      chars=length;render();
+      speakStage("body",e.text,()=>{bodySpoken=true;tick();});return;
+    }
     if(chars<length){chars=fastOn?length:Math.min(length,chars+2);render();later(tick,22);return;}
     if(!noteShown&&notes.checked&&e.commentary){
       noteShown=true;render();
       if(pauseAtNote.checked){stop();return;}
-      later(advance,Math.max(1800,e.commentary.length*80,hold));return;
+      if(!(audioOn()&&readNote.checked)){later(advance,Math.max(1800,e.commentary.length*80,hold));return;}
+    }
+    if(audioOn()&&readNote&&readNote.checked&&notes.checked&&noteShown&&e.commentary&&!noteSpoken){
+      speakStage("note",e.commentary,()=>{noteSpoken=true;tick();});return;
     }
     later(advance,Math.max(e.images&&e.images.length?1800:500,hold));
   }
   function start(){
-    if(index===events.length-1&&chars===Array.from(events[index].text).length)jump(0,false);
+    if(index===events.length-1&&(audioOn()?audioFinished:chars===Array.from(events[index].text).length))jump(0,false);
     playing=true;showPlay(true);
   }
   $("play").onclick=()=>{
@@ -103,12 +208,13 @@
   $("fast").onclick=()=>{
     if(!playing)start();
     setFast(!fastOn);
-    clearTimeout(timer);tick(); // 待っている途中でも、すぐ新しい速さで進める
+    clearTimeout(timer);cancelSpeech();tick(); // 待っている途中でも、すぐ新しい速さで進める
   };
   $("reset").onclick=()=>jump(0,false);
   $("prev").onclick=()=>jump(index-1,true,true);
   $("next").onclick=()=>jump(index+1,true,true);
   $("seek").oninput=e=>jump(Number(e.target.value));
-  notes.onchange=()=>render();
+  notes.onchange=()=>{render();if(audioOn())audioSettingChanged();};
+  installSpeech();
   jump(0,false);
 })();
