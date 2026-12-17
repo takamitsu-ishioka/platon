@@ -1,6 +1,6 @@
 # Exchange format (UTF-8 JSON)
 
-One object. No extra fields. All root fields are required except lang; event commentary, images and hold_ms are optional.
+One object. No extra fields. All root fields are required except lang; event commentary, images, hold_ms and strong are optional.
 
 - title: nonempty string (human-facing title)
 - date_label: nonempty string (date or explicit "日付不明", do not guess)
@@ -8,7 +8,8 @@ One object. No extra fields. All root fields are required except lang; event com
 - provenance: nonempty string (what source is available, what is quoted/edited/reconstructed; publication status)
 - decisions: array of strings (chosen branches, rejected branches, unresolved or "未決定"; empty if none recorded)
 - lang: optional, "ja" (default) or "en". Selects the wording of the page interface (buttons, headings, labels). It does not translate anything: every string in the JSON is shown as written. Omit it for Japanese records; an omitted lang and "ja" build the same bytes.
-- events: nonempty chronological array of objects, each with speaker (nonempty string), text (nonempty string), optional commentary (nonempty string), optional images (array of image references in display order), and optional hold_ms (integer, 1 to 60000).
+- events: nonempty chronological array of objects, each with speaker (nonempty string), text (nonempty string), optional commentary (nonempty string), optional images (array of image references in display order), optional hold_ms (integer, 1 to 60000), and optional strong (true).
+- strong: shows the whole text of the event in bold, in both views. Omit it unless true. Do not use it on an utterance in 原文版, because emphasis is an edit.
 - hold_ms: the minimum wait in milliseconds at 1× after the event has been fully shown, before playback moves on. It is divided by the playback speed, like the other waits, and never shortens them (500 for text, 1800 with images). Use it to let a short but important utterance stay, for example every utterance of one speaker. It changes timing only, not the text, so it can be used in 原文版.
 
 Speaker labels distinguish verbatim quotations and summaries where applicable. Commentary is the view author's newly generated observation, not a source participant's remark. Preserve paragraph breaks in text. No HTML or markdown is required: all strings are rendered as plain text.

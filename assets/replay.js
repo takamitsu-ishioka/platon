@@ -35,7 +35,7 @@
   function rowFor(i){
     if(rows[i])return rows[i];
     const e=events[i],head=document.createElement("div"),line=document.createElement("div");
-    head.className="speaker";head.textContent=e.speaker;line.className="line";
+    head.className="speaker";head.textContent=e.speaker;line.className=e.strong?"line strong":"line";
     let images=null;
     if(e.images&&e.images.length){
       images=document.createElement("div");images.className="event-images";

@@ -21,7 +21,7 @@ ids.speed.value=4;
 const evt=[{speaker:"A",text:"abcdefgh",images:[{src:"media/a.svg",alt:"diagram"}],commentary:"note"},
            {speaker:"B",text:"second",images:[{src:"media/b.png",alt:"second diagram"}]},
            {speaker:"C",text:"third",hold_ms:3000},
-           {speaker:"D",text:"last"}];
+           {speaker:"D",text:"last",strong:true}];
 let id=0,queue=new Map();
 const environment={window:{PLATON_EVENTS:evt},document:{documentElement:{lang:"ja"},getElementById:k=>ids[k],createElement:t=>new Element(t)},
   setTimeout:(fn,delay)=>{queue.set(++id,{fn,delay});return id;},
@@ -95,4 +95,5 @@ assert.equal(queue.size,0);
 ids.fast.onclick();
 until(()=>ids.count.textContent==="4 / 4"&&ids.play.title==="再生");
 assert.equal(ids.fast["aria-pressed"],"false");
+assert.deepEqual(ids.screen.children.filter(n=>/^line/.test(n.className)).map(n=>n.className),["line","line","line","line strong"]);
 console.log("Player state OK: stream, image timing and persistence, notes pause/resume, hold, fast forward, seek, buttons, reset, hidden notes.");

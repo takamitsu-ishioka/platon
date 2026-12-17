@@ -53,7 +53,7 @@ def validate(data):
     if not isinstance(data["events"], list) or not data["events"]:
         raise ValueError("events: expected a nonempty array")
     for i, event in enumerate(data["events"]):
-        if not isinstance(event, dict) or not {"speaker", "text"} <= event.keys() or event.keys() - {"speaker", "text", "commentary", "images", "hold_ms"}:
+        if not isinstance(event, dict) or not {"speaker", "text"} <= event.keys() or event.keys() - {"speaker", "text", "commentary", "images", "hold_ms", "strong"}:
             raise ValueError(f"events[{i}]: invalid event fields")
         for key, value in event.items():
             if key == "images":
@@ -64,6 +64,9 @@ def validate(data):
             elif key == "hold_ms":
                 if type(value) is not int or not 1 <= value <= 60000:
                     raise ValueError(f"events[{i}].hold_ms: expected an integer from 1 to 60000")
+            elif key == "strong":
+                if value is not True:
+                    raise ValueError(f"events[{i}].strong: expected true (omit it otherwise)")
             else:
                 nonempty(value, f"events[{i}].{key}")
 
@@ -93,7 +96,7 @@ def render(data, image_sources=None):
         annotation = ""
         if "commentary" in event:
             annotation = '<h3>' + ui["annotation"] + '</h3><p>' + esc(event["commentary"]) + '</p>'
-        memo.append('<section class="turn"><h3>' + esc(event["speaker"]) + '</h3><p>'
+        memo.append('<section class="turn"><h3>' + esc(event["speaker"]) + ('</h3><p class="strong">' if event.get("strong") else '</h3><p>')
                     + esc(event["text"]) + '</p>' + render_images(event, image_sources) + annotation + '</section>')
     decisions = "".join("<li>" + esc(d) + "</li>" for d in data["decisions"])
     if not decisions:
