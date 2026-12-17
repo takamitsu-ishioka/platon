@@ -96,6 +96,15 @@ class TestMedia(unittest.TestCase):
         self.assertNotIn('src="media/', html)
         self.assertIn('alt="&lt;tag&gt; &quot; ☀"', html)
 
+    def test_inline_english(self):
+        self.data["lang"] = "en"
+        html = fragment(self.data, self.root)
+        self.assertIn('document.documentElement.lang = "en"', html)
+        self.assertIn('aria-label="Dialogue replay"><div class="speaker">', html)
+        self.assertIn("Transcript (full text)", html)
+        for wording in ("対話メモ", "決定事項", "記録なし"):
+            self.assertNotIn(wording, html)
+
     def test_bad_paths(self):
         for src in ("../a.svg", "media/../a.svg", "/media/a.svg", "https://example.com/a.svg",
                     "media/a.html", "media/sub/a.svg", "media/a.svg?x", "media\\a.svg",
