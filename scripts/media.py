@@ -32,9 +32,21 @@ def validate_audio(audio, has_commentary, where):
         raise ValueError(f"{where}: expected text and/or commentary")
     if "commentary" in audio and not has_commentary:
         raise ValueError(f"{where}.commentary: the event has no commentary")
-    for key, src in audio.items():
-        if not isinstance(src, str) or not AUDIO_PATH.fullmatch(src):
-            raise ValueError(f"{where}.{key}: expected media/NAME.mp3")
+    for key, value in audio.items():
+        if isinstance(value, list):
+            # One recording per voice; the first is the default.
+            for choice in value:
+                if not isinstance(choice, dict) or choice.keys() != {"voice", "src"} or not isinstance(choice["voice"], str) or not choice["voice"].strip():
+                    raise ValueError(f"{where}.{key}: expected objects with voice and src")
+            if not value or len({choice["voice"] for choice in value}) != len(value):
+                raise ValueError(f"{where}.{key}: expected one or more different voices")
+        for src in audio_paths({key: value}):
+            if not isinstance(src, str) or not AUDIO_PATH.fullmatch(src):
+                raise ValueError(f"{where}.{key}: expected media/NAME.mp3")
+
+
+def audio_paths(audio):
+    return [src for value in audio.values() for src in ([choice["src"] for choice in value] if isinstance(value, list) else [value])]
 
 
 def validate_svg(payload, where):
@@ -131,7 +143,7 @@ def load_audio(data, root):
     """Read each referenced MP3 once; checks the signature, does not decode the sound."""
     payloads = {}
     root = root.resolve()
-    for src in (src for event in data["events"] for src in event.get("audio", {}).values()):
+    for src in (src for event in data["events"] for src in audio_paths(event.get("audio", {}))):
         path = root / src
         if path.parent.is_symlink() or path.is_symlink():
             raise ValueError(f"{src}: symbolic links are not allowed")

@@ -38,7 +38,14 @@
   const resetSpeechProgress=()=>{bodySpoken=false;noteSpoken=false;audioFinished=false;job=null;};
   // Recorded audio files replace device voices when the record has any.
   const recorded=events.some(e=>e.audio)&&typeof window.Audio==="function"?new window.Audio():null;
-  const clip=phase=>(events[index].audio||{})[phase==="note"?"commentary":"text"];
+  const controlFor=phase=>phase==="note"?noteVoice:voiceControls.get(events[index].speaker);
+  // 収録音声は 1 つ（文字列）か、声ごとの一覧（[{voice,src}]。先頭が既定）
+  function clip(phase){
+    const audio=(events[index].audio||{})[phase==="note"?"commentary":"text"];
+    if(!Array.isArray(audio))return audio;
+    const control=controlFor(phase);
+    return (audio.find(a=>control&&a.voice===control.value)||audio[0]).src;
+  }
   const voiced=phase=>!recorded||!!clip(phase); // 収録音声の無い発言は、文字だけで進める
   const noteOn=()=>audioOn()&&!!readNote&&readNote.checked&&voiced("note");
   const audioOn=()=>!!((recorded||synth)&&speech&&speech.checked&&!speech.disabled&&!fastOn); // 早送り中は読まない
@@ -47,7 +54,7 @@
     if(activeSpeech){activeSpeech=null;try{if(recorded)recorded.pause();else synth.cancel();}catch(_){}}
   }
   function voiceFor(phase){
-    const control=phase==="note"?noteVoice:voiceControls.get(events[index].speaker);
+    const control=controlFor(phase);
     return control&&localVoices.find(v=>v.voiceURI===control.value&&v.localService===true);
   }
   function chunks(text){
@@ -125,7 +132,27 @@
     }
     const hasNotes=events.some(e=>e.commentary);
     speech=checkbox("speech",S.body);if(hasNotes)readNote=checkbox("speech-note",S.note);
+    const speakers=new Set(events.map(e=>e.speaker));
+    const voices=document.createElement("div");voices.className="speech-voices";
+    function voiceControl(label,id){
+      const wrapper=document.createElement("label"),text=document.createElement("span"),select=document.createElement("select");
+      text.textContent=label;select.id=id;select.setAttribute("aria-label",label);
+      wrapper.className="speech-voice";wrapper.append(text,select);voices.append(wrapper);
+      select.onchange=audioSettingChanged;return select;
+    }
     if(recorded){
+      const choose=(names,label,id)=>{ // 声が 2 つ以上ある役だけ、選ぶ欄を出す
+        if(names.length<2)return null;
+        const select=voiceControl(label,id);
+        for(const name of names){const o=document.createElement("option");o.value=o.textContent=name;select.append(o);}
+        select.value=names[0];
+        select.onchange=()=>{job=null;audioSettingChanged();}; // 今の台詞を、新しい声で最初から
+        return select;
+      };
+      const names=(list,key)=>[...new Set(list.flatMap(e=>e.audio&&Array.isArray(e.audio[key])?e.audio[key].map(a=>a.voice):[]))];
+      [...speakers].forEach((speaker,i)=>{const c=choose(names(events.filter(e=>e.speaker===speaker),"text"),speaker,"speech-voice-"+i);if(c)voiceControls.set(speaker,c);});
+      noteVoice=choose(names(events,"commentary"),S.commentary,"speech-note-voice");
+      if(voiceControls.size||noteVoice)field.append(voices);
       speechStatus=document.createElement("small");speechStatus.id="speech-status";speechStatus.setAttribute("role","status");speechStatus.textContent=S.recorded;field.append(speechStatus);
       parent.append(field);
       // 設定を選ばなくても、1 回押せば最初から最後まで声で流れる
@@ -140,14 +167,8 @@
       window.addEventListener("pagehide",stop);
       return;
     }
-    const voices=document.createElement("div");voices.className="speech-voices";field.append(voices);
-    function voiceControl(label,id){
-      const wrapper=document.createElement("label"),text=document.createElement("span"),select=document.createElement("select");
-      text.textContent=label;select.id=id;select.setAttribute("aria-label",label);
-      wrapper.className="speech-voice";wrapper.append(text,select);voices.append(wrapper);
-      select.onchange=audioSettingChanged;return select;
-    }
-    for(const speaker of new Set(events.map(e=>e.speaker)))voiceControls.set(speaker,voiceControl(speaker,"speech-voice-"+voiceControls.size));
+    field.append(voices);
+    for(const speaker of speakers)voiceControls.set(speaker,voiceControl(speaker,"speech-voice-"+voiceControls.size));
     if(hasNotes)noteVoice=voiceControl(S.commentary,"speech-note-voice");
     speechStatus=document.createElement("small");speechStatus.id="speech-status";speechStatus.setAttribute("role","status");field.append(speechStatus);
     parent.append(field);

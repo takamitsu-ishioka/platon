@@ -69,6 +69,13 @@ class TestMedia(unittest.TestCase):
             data["events"][0]["audio"] = bad
             with self.assertRaises(ValueError):
                 validate(data)
+        choice = [{"voice": "a", "src": "media/v1.mp3"}, {"voice": "b", "src": "media/v2.mp3"}]
+        data["events"][0]["audio"] = {"text": choice}
+        validate(data)
+        for bad in ([], [choice[0], choice[0]], [{"voice": "a"}], [{"voice": "", "src": "media/v1.mp3"}], [{"voice": "a", "src": "../v1.mp3"}]):
+            data["events"][0]["audio"] = {"text": bad}
+            with self.assertRaises(ValueError):
+                validate(data)
         data["events"][0]["audio"] = {"commentary": "media/v2.mp3"}
         del data["events"][0]["commentary"]
         with self.assertRaises(ValueError):

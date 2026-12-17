@@ -33,7 +33,7 @@ def fragment(data, root=None):
         for image in event.get("images", []):
             image["src"] = sources[image["src"]]
         if "audio" in event:
-            event["audio"] = {key: sounds[src] for key, src in event["audio"].items()}
+            event["audio"] = {key: [dict(choice, src=sounds[choice["src"]]) for choice in value] if isinstance(value, list) else sounds[value] for key, value in event["audio"].items()}
     events = serialize(inline_events).rstrip().replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     css = (ASSETS / "style.css").read_text(encoding="utf-8")
     js = (ASSETS / "replay.js").read_text(encoding="utf-8")

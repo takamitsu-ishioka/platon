@@ -10,6 +10,8 @@ note_article_fetch → note_article_to_replay → (write commentary, etc.: AI an
 platon_voice_list → (write voices.tsv: humans) → platon_voice_synthesize → platon_voice_attach → PLATON's build.py
 ```
 
+To let the viewer choose a voice for each role, synthesize every line with every voice, and bundle them with `platon_voice_choices_attach` instead of `platon_voice_attach`.  
+
 `platon_voice_site_build.sh` is just a wrapper that calls the steps in the lower row in order.  
 Run any `.sh` with no arguments to see its usage. Do not run the `.py` files directly.  
 The only things left to the AI are adjusting how scenes are split, commentary, summaries, decisions, and image descriptions. The article text is copied and verified by the scripts.  

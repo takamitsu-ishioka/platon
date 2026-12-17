@@ -10,6 +10,8 @@ note_article_fetch → note_article_to_replay →（解説などを書く: AI �
 platon_voice_list →（voices.tsv を書く: ヒト）→ platon_voice_synthesize → platon_voice_attach → PLATON の build.py
 ```
 
+見る人が役ごとに声を選べるようにするときは、声ごとに全部の台詞を作り、`platon_voice_attach` の代わりに `platon_voice_choices_attach` でまとめます。  
+
 `platon_voice_site_build.sh` は、下の段を順に呼ぶだけのまとめ役です。  
 各 `.sh` を無引数で実行すると使い方が出ます。`.py` は直接実行しません。  
 AI に任せるのは、場面の割り方の調整、解説、要約、決定事項、画像の説明文だけです。記事の文は、スクリプトが写して照合します。  

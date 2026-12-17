@@ -108,4 +108,11 @@ p.audio.currentTime=0;p.ids.seek.oninput({target:{value:"0"}});assert.equal(line
 // Another record on the same site starts: this one stops, and its own start is announced.
 assert.ok(p.posted>0);p.channel.onmessage();assert.equal(p.audio.playing,false);assert.equal(p.ids.play.title,"再生");
 assert.equal(open([{speaker:"A",text:"音声なし"}]).get("listen"),null);
-console.log("Player audio OK: one-press listening, off by default, no selectors, pause/resume position, commentary, speed, events without audio, fast forward, seek, leaving, failure.");
+// Several voices: a selector per role, the first voice is the default, and changing it restarts the line.
+const v=(a,b)=>[{voice:"甲",src:a},{voice:"乙",src:b}];
+p=open([{speaker:"A",text:"一つ目",commentary:"注釈",audio:{text:v("a1","a2"),commentary:v("n1","n2")}},{speaker:"B",text:"二つ目",audio:{text:"b1"}}]);
+assert.equal(p.get("speech-voice-0").value,"甲");assert.equal(p.get("speech-voice-1"),null);
+p.get("listen").onclick();assert.deepEqual(p.sources,["a1"]);
+p.get("speech-voice-0").value="乙";p.get("speech-voice-0").onchange();assert.deepEqual(p.sources,["a1","a2"]);assert.equal(p.audio.playing,true);
+p.get("speech-note-voice").value="乙";p.end();assert.equal(p.sources.at(-1),"n2");p.end();p.tick();assert.equal(p.sources.at(-1),"b1");
+console.log("Player audio OK: voice selection, one-press listening, off by default, no selectors, pause/resume position, commentary, speed, events without audio, fast forward, seek, leaving, failure.");
