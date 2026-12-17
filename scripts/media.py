@@ -94,8 +94,11 @@ def load_images(data, root):
     """Read each referenced file once; disallow paths outside the input's media/."""
     payloads = {}
     root = root.resolve()
-    for event in data["events"]:
-        for image in event.get("images", []):
+    groups = [event.get("images", []) for event in data["events"]]
+    if "card" in data:
+        groups.append([data["card"]["image"]])
+    for group in groups:
+        for image in group:
             src = image["src"]
             if src in payloads:
                 continue

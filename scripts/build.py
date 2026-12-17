@@ -1,6 +1,7 @@
 """Generate a self-contained PLATON static view from edited JSON (standard library only)."""
 import html
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -31,6 +32,8 @@ UI = {
     },
 }
 
+CARD_URL = re.compile(r"https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~-]+)*/", re.ASCII)
+
 
 def nonempty(value, where):
     if not isinstance(value, str) or not value.strip():
@@ -40,10 +43,19 @@ def nonempty(value, where):
 
 def validate(data):
     required = {"title", "date_label", "summary", "provenance", "decisions", "events"}
-    if not isinstance(data, dict) or not required <= data.keys() or data.keys() - required - {"lang"}:
-        raise ValueError(f"root: expected exactly {sorted(required)} and optionally lang")
+    if not isinstance(data, dict) or not required <= data.keys() or data.keys() - required - {"lang", "card"}:
+        raise ValueError(f"root: expected exactly {sorted(required)} and optionally lang and card")
     if "lang" in data and data["lang"] not in UI:
         raise ValueError(f"lang: expected one of {sorted(UI)}")
+    if "card" in data:
+        card = data["card"]
+        if not isinstance(card, dict) or card.keys() != {"url", "image"}:
+            raise ValueError("card: expected exactly url and image")
+        if not isinstance(card["url"], str) or not CARD_URL.fullmatch(card["url"]):
+            raise ValueError("card.url: expected the public https URL of the page folder, ending in /")
+        validate_ref(card["image"], "card.image")
+        if not card["image"]["src"].endswith(".png"):
+            raise ValueError("card.image.src: expected a PNG (link cards do not show SVG)")
     for key in required - {"decisions", "events"}:
         nonempty(data[key], key)
     if not isinstance(data["decisions"], list):
@@ -87,6 +99,18 @@ def render_images(event, image_sources=None):
     ) + '</div>'
 
 
+def render_card(data):
+    """Link-card metadata for X and others. Nothing is loaded by the page itself."""
+    if "card" not in data:
+        return ""
+    url, image = data["card"]["url"], data["card"]["image"]
+    tags = [("property", "og:type", "article"), ("property", "og:site_name", "PLATON"),
+            ("property", "og:title", data["title"]), ("property", "og:description", data["summary"]),
+            ("property", "og:url", url), ("property", "og:image", url + image["src"]),
+            ("property", "og:image:alt", image["alt"]), ("name", "twitter:card", "summary_large_image")]
+    return "".join(f'<meta {kind}="{name}" content="{html.escape(value)}">' for kind, name, value in tags)
+
+
 def render(data, image_sources=None):
     esc = html.escape
     lang = data.get("lang", "ja")
@@ -106,7 +130,7 @@ def render(data, image_sources=None):
         page_title=esc("PLATON — " + data["title"]),
         date_label=esc(data["date_label"]), title=esc(data["title"]),
         summary=esc(data["summary"]), provenance=esc(data["provenance"]),
-        decisions=decisions, memo="\n".join(memo),
+        card=render_card(data), decisions=decisions, memo="\n".join(memo),
         lang=lang, **{k: esc(v) for k, v in ui.items() if k not in ("annotation", "no_decisions")},
     )
 

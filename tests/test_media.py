@@ -105,6 +105,26 @@ class TestMedia(unittest.TestCase):
         for wording in ("対話メモ", "決定事項", "記録なし"):
             self.assertNotIn(wording, html)
 
+    def test_card(self):
+        self.assertNotIn("<meta property=", render(LEGACY))
+        data = copy.deepcopy(LEGACY)
+        data["summary"] = '"><script>bad()</script>'
+        data["card"] = {"url": "https://example.com/platon/test/", "image": {"src": "media/b.png", "alt": "card"}}
+        with zipfile.ZipFile(self.build(data)) as archive:
+            self.assertEqual(set(archive.namelist()), BASE_NAMES | {"media/b.png"})
+            markup = archive.read("index.html").decode()
+        self.assertIn('property="og:image" content="https://example.com/platon/test/media/b.png"', markup)
+        self.assertIn('name="twitter:card" content="summary_large_image"', markup)
+        self.assertNotIn("<script>bad()", markup)
+        self.assertNotIn("og:image", fragment(data, self.root))
+        good = data["card"]
+        for bad in (None, {}, {"url": good["url"]}, {**good, "extra": 1}, {**good, "url": "http://example.com/"},
+                    {**good, "url": "https://example.com/page"}, {**good, "url": 'https://example.com/"/'},
+                    {**good, "image": {"src": "media/a.svg", "alt": "svg"}}):
+            data["card"] = bad
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                validate(data)
+
     def test_bad_paths(self):
         for src in ("../a.svg", "media/../a.svg", "/media/a.svg", "https://example.com/a.svg",
                     "media/a.html", "media/sub/a.svg", "media/a.svg?x", "media\\a.svg",
