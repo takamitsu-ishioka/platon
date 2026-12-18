@@ -15,4 +15,4 @@ fieldset.box{display:flex;gap:6px 28px;align-items:center;flex-wrap:wrap;margin:
 .embed fieldset.box{font-size:.85rem;gap:2px 12px;padding:0 10px 6px}.embed :is(button,select):not(#listen){padding:3px 9px}.embed #speech-status{display:none}
 .embed:not(.started) #screen{display:none}.embed #screen{height:240px}.embed #screen .event-images img{max-height:190px;background:none}.embed #bubble{margin:12px 0 0;padding:8px 12px;font-size:.9rem}
 @media(prefers-color-scheme:dark){#listen{color:#16261e}}
-:root.light{color-scheme:light;--bg:#f7f6f1;--fg:#202623;--sub:#5b665e;--line:#d6ddd5;--accent:#24634c;--panel:#fff}.light #listen{color:white}
+:root.light{color-scheme:light;--bg:#f7f6f1;--fg:#202623;--sub:#5b665e;--line:#d6ddd5;--accent:#24634c;--panel:#fff}.light :is(#play,#listen){color:white}
