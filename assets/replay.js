@@ -29,6 +29,11 @@
       if(frame&&h>(parseFloat(frame.style.height)||0))frame.style.height=h+"px";
     }catch(_){}
   }
+  // 埋め込みでは、再生画面や解説が見る人の画面の外にあることがある。出たときに、必要な分だけまわりのページごと動かす
+  function reveal(id){
+    if(!embed)return;
+    setTimeout(()=>{try{$(id).scrollIntoView({block:"nearest",behavior:"smooth"});}catch(_){}},80);
+  }
   // 同じサイトの別の記録が鳴り始めたら、こちらは止める。声が重ならないようにする
   let channel=null;
   try{if(window.BroadcastChannel){channel=new window.BroadcastChannel("platon");channel.onmessage=()=>{if(playing&&audioOn())stop();};}}catch(_){}
@@ -256,7 +261,9 @@
     const e=events[index],r=rowFor(index),letters=Array.from(e.text);
     r.line.textContent=letters.slice(0,chars).join("");
     if(r.images)r.images.hidden=picture===0;
+    const wasHidden=bubble.hidden;
     bubble.hidden=!(notes.checked&&noteShown&&e.commentary);
+    if(wasHidden&&!bubble.hidden&&playing)reveal("bubble");
     bubble.textContent=bubble.hidden?"":L.note+e.commentary;
     $("seek").value=index;$("count").textContent=(index+1)+" / "+events.length;
     $("prev").disabled=index===0;$("next").disabled=index===events.length-1;
@@ -300,7 +307,7 @@
   }
   function start(){
     if(index===events.length-1&&(audioOn()?audioFinished:chars===Array.from(events[index].text).length&&picture===2))jump(0,false);
-    if(embed)document.documentElement.classList.add("started");
+    if(embed){document.documentElement.classList.add("started");reveal("screen");}
     playing=true;showPlay(true);
   }
   $("play").onclick=()=>{
