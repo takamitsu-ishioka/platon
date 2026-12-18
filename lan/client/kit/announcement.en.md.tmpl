@@ -1,0 +1,48 @@
+# {{announcement_title}}
+
+{{announcement_lead}}
+
+[What is Ghost?]({{about_url}})
+
+{{context}}
+
+## Example prompts
+
+{{examples_md}}
+
+## Setup (once)
+
+Unzip the attached {{alias}}.zip and follow the readme.md inside. All you do is run one script with <your-name>.
+
+### Windows
+Open PowerShell in the Windows folder
+```
+powershell -ExecutionPolicy Bypass -File .\{{alias}}setup.ps1 <your-name>
+```
+
+### Linux / Mac
+In the Linux_Mac folder
+```
+bash {{alias}}setup.sh <your-name>
+```
+
+### <your-name>
+<your-name> starts with a lowercase letter and uses only lowercase letters, digits and hyphens, up to 32 characters (e.g. {{name_example}}).
+The script ends by sending one test question automatically. When an answer appears, you are ready.
+Do not delete or move the unzipped folder: the ask script is used from there.
+
+## Asking
+
+- Ask through the ask script in the zip ({{alias}}ask.ps1 on Windows, {{alias}}ask.sh on Linux / Mac).
+- Setup ends by showing a command that includes the location of the ask script. Tell your AI agent "with this command you can ask the designer's alter ego of {{topic}}", and the agent will ask for you.
+- An answer takes about 20 seconds. No progress is shown meanwhile.
+- Each question starts a new conversation. To follow up, include the earlier question and answer in your question.
+
+## Notes
+
+- It works only from the office LAN.
+- Only while my PC is running.
+- If you cannot connect, let me know.
+- Your name is self-declared. Please use your own name.
+- Questions and answers are recorded on my PC together with your name, to fix the parts of the material that are hard to understand.
+- There is a daily limit on how much it can answer (it runs on my personal plan). The plan is a flat monthly fee, so after hitting the limit it comes back within a few hours.

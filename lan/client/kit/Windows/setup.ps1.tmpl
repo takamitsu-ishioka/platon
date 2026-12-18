@@ -1,0 +1,99 @@
+# {{display_name}} の準備(1回だけ)。Windows 10/11 の標準 OpenSSH クライアントを使う。
+# ~/.ssh/config に Host {{alias}} を書き、同じフォルダーの {{alias}}ask.ps1 で試しの質問を1つ送る。
+# 鍵もパスワードも要らない。名前は自己申告で、質問のたびに Ghost へ送られる。
+# このスクリプトが書いたブロック(目印のコメント付き)なら置き換える(何度実行してもよい)。
+# 目印の無い手書きの Host {{alias}} があれば何も変えずに止まる。
+# 管理者権限は不要。自分の ~/.ssh/config 以外は変更しない。
+param(
+    [Parameter(Position = 0)]
+    [string]$Name
+)
+
+$ErrorActionPreference = "Stop"
+$scriptName = Split-Path -Leaf $PSCommandPath
+$askScript = Join-Path $PSScriptRoot "{{alias}}ask.ps1"
+$alias = "{{alias}}"
+$server = "{{server}}"
+$port = {{port}}
+$readerUser = "{{reader_user}}"
+$sshDir = Join-Path $HOME ".ssh"
+$configPath = Join-Path $sshDir "config"
+$beginMark = "# >>> ghost-ask $alias (written by $scriptName)"
+$endMark = "# <<< ghost-ask $alias"
+
+function Write-Err([string]$m) { [Console]::Error.WriteLine($m) }
+
+function Show-Usage([string]$m) {
+    Write-Err "${scriptName}: $m"
+    Write-Err "usage: powershell -ExecutionPolicy Bypass -File .\$scriptName <name>"
+    Write-Err "example: powershell -ExecutionPolicy Bypass -File .\$scriptName yamada"
+    Write-Err "  <name>: your name, lowercase letters first, then lowercase letters, digits or -, up to 32"
+}
+
+if ($args.Count -gt 0) { Show-Usage "Too many arguments"; exit 1 }
+if (-not $Name) { Show-Usage "No name given"; exit 1 }
+if ($Name -cnotmatch '^[a-z][a-z0-9-]{0,31}$') { Show-Usage "Invalid name: $Name"; exit 1 }
+if (-not (Test-Path $askScript)) {
+    Write-Err "${scriptName}: {{alias}}ask.ps1 not found next to this script"
+    Write-Err "Next: unzip the whole {{alias}} folder and run this script from its Windows folder."
+    exit 1
+}
+$builtinSsh = Join-Path $env:WINDIR "System32\OpenSSH\ssh.exe"
+if (-not (Test-Path $builtinSsh) -and -not (Get-Command ssh.exe -ErrorAction SilentlyContinue)) {
+    Write-Err "${scriptName}: OpenSSH client (ssh.exe) not found"
+    Write-Err "Next: Settings > System > Optional features > add 'OpenSSH Client', then rerun."
+    exit 1
+}
+
+$configText = ""
+if (Test-Path $configPath) { $configText = [System.IO.File]::ReadAllText($configPath) }
+$ownBlock = "(?s)\r?\n?# >>> ghost-ask " + [regex]::Escape($alias) + " \(written by [^)]*\).*?" + [regex]::Escape($endMark) + "\r?\n?"
+$hasOwnBlock = $configText -match $ownBlock
+$withoutOwn = [regex]::Replace($configText, $ownBlock, "`n")
+if ($withoutOwn -match "(?m)^\s*Host\s+$([regex]::Escape($alias))\s*$") {
+    Write-Err "${scriptName}: $configPath already has a hand-written 'Host $alias'"
+    Write-Err "Next: delete that Host block, then rerun."
+    exit 1
+}
+
+$block = @"
+$beginMark
+Host $alias
+    HostName $server
+    Port $port
+    User $readerUser
+    SetEnv GHOST_ASKER=$Name
+    PubkeyAuthentication no
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    RequestTTY no
+    StrictHostKeyChecking accept-new
+$endMark
+"@
+
+Write-Err "[input]"
+Write-Err "  name:       $Name (sent with every question; anyone can claim any name)"
+Write-Err "  server:     ${server}:$port (user $readerUser, no key, no password)"
+Write-Err "[output]"
+Write-Err ("  ssh config: $configPath " + $(if ($hasOwnBlock) { "(replace Host $alias)" } else { "(append Host $alias)" }))
+Write-Err "  test:       one question via {{alias}}ask.ps1, recorded under $Name"
+
+if (-not (Test-Path $sshDir)) { New-Item -ItemType Directory -Path $sshDir | Out-Null }
+$newText = $withoutOwn.TrimEnd("`r", "`n")
+if ($newText.Length -gt 0) { $newText += "`n`n" }
+$newText += ($block -replace "`r`n", "`n") + "`n"
+# OpenSSH は BOM 付き UTF-8 の config を読めないので、BOM なしで書く
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText($configPath, $newText, $utf8NoBom)
+
+Write-Err ""
+Write-Err "Testing with {{alias}}ask.ps1 ..."
+& $askScript "ping: reply in one short line"
+if ($LASTEXITCODE -ne 0) {
+    Write-Err "${scriptName}: the test question failed (exit $LASTEXITCODE)"
+    Write-Err "Next: check that you are on the office LAN, then tell {{owner_en}} the message above."
+    exit 1
+}
+Write-Err ""
+Write-Err "Ready. Ask with this command (give it to your AI agent as is):"
+Write-Err "  powershell -ExecutionPolicy Bypass -File `"$askScript`" `"<question>`""

@@ -1,0 +1,42 @@
+#!/bin/bash
+# {{display_name}} に質問を1つ送り、答えを stdout に出す(先に {{alias}}setup.sh を1回実行しておく)。
+# 質問は引数1つ、または stdin で渡す。質問は1回ごとに新しい会話になる(続きを聞くときは、前の問答を質問に含める)。
+# 答えが返るまで 20 秒ほどかかる。途中経過は表示されない。
+set -euo pipefail
+
+BASENAME="$(basename "$0")"
+ALIAS="{{alias}}"
+
+usage() {
+  {
+    echo "$BASENAME: $1"
+    echo "usage: $BASENAME <question>    or    $BASENAME < question.txt"
+    echo "example: $BASENAME \"readme の結論を3行で\""
+    echo
+    awk 'NR>1 && /^#/{sub(/^# ?/,""); print; next} NR>1{exit}' "$0"
+  } >&2
+}
+
+if [ "$#" -gt 1 ]; then
+  usage "Too many arguments (quote the question)"
+  exit 1
+fi
+if [ "$#" -eq 1 ]; then
+  question="$1"
+elif [ ! -t 0 ]; then
+  question="$(cat)"
+else
+  usage "No question given"
+  exit 1
+fi
+if [ -z "${question//[[:space:]]/}" ]; then
+  usage "Empty question"
+  exit 1
+fi
+if ! grep -Eqs "^[[:space:]]*Host[[:space:]]+$ALIAS[[:space:]]*$" "$HOME/.ssh/config"; then
+  echo "$BASENAME: Host $ALIAS is not set up yet" >&2
+  echo "Next: run  bash {{alias}}setup.sh <your-name>  once (in the same folder)." >&2
+  exit 1
+fi
+
+printf '%s' "$question" | ssh "$ALIAS"

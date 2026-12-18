@@ -1,0 +1,23 @@
+{
+  "lang": "en",
+  "alias": "ghost123",
+  "display_name": "Ghost 123",
+  "server": "192.0.2.10",
+  "port": "2222",
+  "reader_user": "ghost-claude-reader",
+  "owner_ja": "山田",
+  "owner_en": "Yamada",
+  "subject": "issue #123 \"Sample subject\"",
+  "material": "repository (documents and code)",
+  "topic": "#123",
+  "name_example": "suzuki-hanako",
+  "about_url": "https://example.com/what-is-ghost",
+  "announcement_title": "Ghost 123: ask an AI to understand issue #123",
+  "announcement_lead": "I set up a way to understand issue #123 by asking an AI. Running one command is all it takes.",
+  "context": "Ask questions or make requests the way you usually do with your own AI agent. Ghost reads the #123 repository and answers the way I think. When it guesses, it says so. This Ghost can only read; it cannot change files or run commands.",
+  "examples": [
+    "What is #123 about? Explain briefly.",
+    "Draw the structure as a diagram. (Diagrams come back as text such as Mermaid.)",
+    "How does it relate to the current system?"
+  ]
+}

@@ -39,6 +39,40 @@ echo "What is the conclusion of the readme?" | scripts/platon_unix_filter.sh <as
 It passes the question on stdin to [Ghost](https://github.com/takamitsu-ishioka/ghost) (`bin/ghost_ask.sh`) and returns the answer on stdout. Humans, AIs and programs all use it the same way.  
 Every question that comes through here is treated as a question from outside, whoever asks it, because names are self-declared and cannot be verified. Each question starts a new conversation, and Ghost does not remember earlier ones.  
 
+### The LAN entrance (`lan/`)
+
+Lets people on the same LAN ask over SSH (moved here from the Ghost repository on 2026-12-18).  
+
+- No key and no password. On the LAN port, whatever is sent only starts `lan/bin/platon_lan_entry.sh` (sshd `ForceCommand`), so it never yields a shell. The question goes to Ghost through `platon_unix_filter.sh`.  
+- Askers name themselves with `SetEnv GHOST_ASKER=<name>` in `~/.ssh/config`. The name is self-declared: anyone who can reach the LAN can claim any name. Use it only when what Ghost reads may be published inside the LAN.  
+- The entrance has an expiry date (`<expires>`); after it, questions are refused. Even if you forget to close it, it closes the day after.  
+- Preparing the answering side (Ghost's read-only user, the content, the copy of the designer's settings) is described under "Just ask" in [Ghost's README](https://github.com/takamitsu-ishioka/ghost).  
+
+```bash
+# On the Ghost Server (once): put this repository outside $HOME and make it executable by the reader
+$ git clone <platon repo> /srv/ghost_shares/platon
+$ <ghost>/bin/ghost_reader_user_setup.sh ghost-claude-reader /srv/ghost_shares/platon
+$ /srv/ghost_shares/platon/lan/bin/platon_lan_sshd_setup.sh 2222 /srv/ghost_shares/ghost/bin/ghost_ask.sh /srv/ghost_shares/<name> sonnet /srv/ghost_shares/claude_home 2026-12-31 --dry-run
+$ /srv/ghost_shares/platon/lan/bin/platon_lan_sshd_setup.sh 2222 /srv/ghost_shares/ghost/bin/ghost_ask.sh /srv/ghost_shares/<name> sonnet /srv/ghost_shares/claude_home 2026-12-31
+# On WSL2 (NAT), paste the output into an administrator PowerShell (again after each WSL restart)
+$ lan/bin/platon_lan_portproxy_print.sh 2222
+
+# Asker (Windows): one command adds ~/.ssh/config and asks a test question
+PS> powershell -ExecutionPolicy Bypass -File lan\client\windows\platon_lan_client_setup.ps1 ghost-yamada 192.168.1.10 2222 yamada
+
+# Asker: from then on, just this (the same from an AI agent)
+PS> ssh ghost-yamada "Summarize the readme's conclusion in 3 lines"
+```
+
+If the old Ghost entrance (`/etc/ssh/sshd_config.d/20-ghost-ask-lan.conf`) is still there, `platon_lan_sshd_setup.sh` stops without changing anything. Remove it first.  
+
+The zip for askers (setup and ask scripts plus a readme, for Windows and Linux/Mac) and the announcement are built from the templates in `lan/client/kit/` and a per-project settings JSON (see `lan/client/kit/params.example.json`, and `params.example.en.json` for English; keep settings with internal IPs out of this repository).  
+
+```bash
+$ lan/bin/platon_lan_kit_build.sh <params.json> <output_dir> --dry-run
+$ lan/bin/platon_lan_kit_build.sh <params.json> <output_dir>
+```
+
 ## Structure
 
 The top level of this repository is, as it is, in the form of a ChatGPT skill.  
@@ -48,6 +82,7 @@ The top level of this repository is, as it is, in the form of a ChatGPT skill.
 | `SKILL.md`, `agents/openai.yaml` | The skill's description and registration information |
 | `references/` | The data format (exchange.md) and the inline playback procedure (inline.md) |
 | `scripts/` | `build.py` (creates the ZIP, including data validation), `inline.py` (creates the HTML for inline use), `platon_unix_filter.sh` (the entry for questions) |
+| `lan/` | The LAN entrance (SSH settings, the entrance, the kit for askers) |
 | `tests/` | Regression tests (`python3 -B -m unittest discover -s tests`, optionally `node tests/player_state.js`, `node tests/player_speech.js`, `node tests/player_audio.js`) |
 | `assets/` | Fixed playback components (HTML template, `replay.js`, `style.css`, icons) |
 | `aivis_speech/platon_voice_kit/` | Tools for making a recording with recorded audio (uses AivisSpeech; not needed for playback. [README](aivis_speech/platon_voice_kit/README.en.md)) |

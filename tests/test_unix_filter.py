@@ -43,5 +43,32 @@ class UnixFilterTest(unittest.TestCase):
         self.assertEqual(self.ask("", args=["a", "/nonexistent", "t", "m", "p"]).returncode, 1)
 
 
+ENTRY = Path(__file__).resolve().parents[1] / "lan" / "bin" / "platon_lan_entry.sh"
+
+
+class LanEntryTest(UnixFilterTest):
+    def entry(self, expires="2999-12-31", text=None, ssh=None, asker="yamada"):
+        env = {k: v for k, v in os.environ.items() if k not in ("SSH_ORIGINAL_COMMAND", "GHOST_ASKER")}
+        env["GHOST_ASKER"] = asker
+        if ssh is not None:
+            env["SSH_ORIGINAL_COMMAND"] = ssh
+        argv = [str(ENTRY), str(self.ghost), "target", "sonnet", "persona", expires]
+        return subprocess.run(argv, input=None if text is None else text.encode(), capture_output=True, env=env,
+                              stdin=subprocess.DEVNULL if text is None else None)
+
+    def test_ssh_command_goes_through_the_filter(self):
+        q = "1 行目\n  $(id) `id` \"'"
+        r = self.entry(ssh=q)
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(r.stdout.decode(), "ext-yamada\ntarget\nsonnet\npersona\n" + q + "\n")
+
+    def test_stdin_goes_through_the_filter(self):
+        self.assertEqual(self.entry(text="piped").stdout.decode(), "ext-yamada\ntarget\nsonnet\npersona\npiped")
+
+    def test_refused_after_expiry_or_without_a_valid_name(self):
+        for r in (self.entry("2000-01-01", text="q"), self.entry(text="q", asker="Bad Name"), self.entry(text="q", asker="")):
+            self.assertEqual((r.returncode, r.stdout), (1, b""))
+
+
 if __name__ == "__main__":
     unittest.main()

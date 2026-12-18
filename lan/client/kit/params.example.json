@@ -1,0 +1,23 @@
+{
+  "lang": "ja",
+  "alias": "ghost123",
+  "display_name": "Ghost 123",
+  "server": "192.0.2.10",
+  "port": "2222",
+  "reader_user": "ghost-claude-reader",
+  "owner_ja": "山田",
+  "owner_en": "Yamada",
+  "subject": "issue #123「サンプルの題材」",
+  "material": "repo（文書とコード）",
+  "topic": "#123",
+  "name_example": "suzuki-hanako",
+  "about_url": "https://example.com/what-is-ghost",
+  "announcement_title": "Ghost 123 (issue #123 を AI に質問しながら理解する仕組み) を用意しました",
+  "announcement_lead": "issue #123 について、AI に質問しながら理解できる仕組みを用意しました。コマンドを 1 回実行するだけで使えます。",
+  "context": "いつも自分の AI エージェントに頼むのと同じように、質問や依頼をしてください。Ghost が #123 の repo を読み、私の考え方に沿って答えます。推測で答えるときは、そう明示します。ただし、この Ghost は読むことしかできません。ファイルの変更やコマンドの実行はできません。",
+  "examples": [
+    "#123 ってなんの話ですか？短めに説明してください。",
+    "構成を図解してください。（図は Mermaid などの文字で返ってきます）",
+    "現行のシステムとの関係は？"
+  ]
+}

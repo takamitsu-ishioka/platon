@@ -1,0 +1,111 @@
+#!/bin/bash
+# {{display_name}} の準備(1回だけ)。~/.ssh/config に Host {{alias}} を書き、同じフォルダーの
+# {{alias}}ask.sh で試しの質問を1つ送る。
+# 鍵もパスワードも要らない。名前は自己申告で、質問のたびに Ghost へ送られる。
+# このスクリプトが書いたブロック(目印のコメント付き)なら置き換える(何度実行してもよい)。
+# 目印の無い手書きの Host {{alias}} があれば何も変えずに止まる。
+# 自分の ~/.ssh/config 以外は変更しない。
+set -euo pipefail
+
+BASENAME="$(basename "$0")"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ASK_SCRIPT="$SCRIPT_DIR/{{alias}}ask.sh"
+ALIAS="{{alias}}"
+SERVER="{{server}}"
+PORT="{{port}}"
+READER="{{reader_user}}"
+
+usage() {
+  {
+    echo "$BASENAME: $1"
+    echo "usage: $BASENAME <name>"
+    echo "example: $BASENAME yamada"
+    echo "  <name>: your name, lowercase letters first, then lowercase letters, digits or -, up to 32"
+    echo
+    awk 'NR>1 && /^#/{sub(/^# ?/,""); print; next} NR>1{exit}' "$0"
+  } >&2
+}
+
+if [ "$#" -ne 1 ]; then
+  usage "Wrong number of arguments"
+  exit 1
+fi
+name="$1"
+if [[ ! "$name" =~ ^[a-z][a-z0-9-]{0,31}$ ]]; then
+  usage "Invalid name: $name"
+  exit 1
+fi
+if [ ! -f "$ASK_SCRIPT" ]; then
+  echo "$BASENAME: {{alias}}ask.sh not found next to this script" >&2
+  echo "Next: unzip the whole {{alias}} folder and run this script from its Linux_Mac folder." >&2
+  exit 1
+fi
+if ! command -v ssh >/dev/null 2>&1; then
+  echo "$BASENAME: ssh not found" >&2
+  echo "Next: install the OpenSSH client, then rerun." >&2
+  exit 1
+fi
+
+ssh_dir="$HOME/.ssh"
+config="$ssh_dir/config"
+begin="# >>> ghost-ask $ALIAS (written by $BASENAME)"
+end="# <<< ghost-ask $ALIAS"
+
+current=""
+if [ -f "$config" ]; then
+  current="$(cat "$config")"
+fi
+# 目印付きのブロック(書いたスクリプトの名前は問わない)を取り除く
+without_own="$(awk -v b="# >>> ghost-ask $ALIAS (written by " -v e="$end" 'index($0,b)==1{skip=1;next} skip&&$0==e{skip=0;next} !skip' <<<"$current")"
+if grep -Eq "^[[:space:]]*Host[[:space:]]+$ALIAS[[:space:]]*$" <<<"$without_own"; then
+  echo "$BASENAME: $config already has a hand-written 'Host $ALIAS'" >&2
+  echo "Next: delete that Host block, then rerun." >&2
+  exit 1
+fi
+action="append"
+[ "$without_own" != "$current" ] && action="replace"
+
+block="$begin
+Host $ALIAS
+    HostName $SERVER
+    Port $PORT
+    User $READER
+    SetEnv GHOST_ASKER=$name
+    PubkeyAuthentication no
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    RequestTTY no
+    StrictHostKeyChecking accept-new
+$end"
+
+{
+  echo "[input]"
+  echo "  name:       $name (sent with every question; anyone can claim any name)"
+  echo "  server:     $SERVER:$PORT (user $READER, no key, no password)"
+  echo "[output]"
+  echo "  ssh config: $config ($action Host $ALIAS)"
+  echo "  test:       one question via {{alias}}ask.sh, recorded under $name"
+} >&2
+
+mkdir -p "$ssh_dir"
+chmod 700 "$ssh_dir"
+{
+  trimmed="$(printf '%s' "$without_own" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')"
+  if [ -n "$trimmed" ]; then
+    printf '%s\n\n' "$trimmed"
+  fi
+  printf '%s\n' "$block"
+} > "$config.tmp.$$"
+mv "$config.tmp.$$" "$config"
+chmod 600 "$config"
+
+echo >&2
+echo "Testing with {{alias}}ask.sh ..." >&2
+if ! bash "$ASK_SCRIPT" "ping: reply in one short line"; then
+  echo "$BASENAME: the test question failed" >&2
+  echo "Next: check that you are on the office LAN, then tell {{owner_en}} the message above." >&2
+  exit 1
+fi
+echo >&2
+echo "Ready. Ask with this command (give it to your AI agent as is):" >&2
+echo "  bash \"$ASK_SCRIPT\" \"<question>\"" >&2

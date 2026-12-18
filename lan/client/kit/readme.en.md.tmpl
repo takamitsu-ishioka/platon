@@ -1,0 +1,83 @@
+# How to use {{display_name}}
+
+{{display_name}} is an AI that reads the {{material}} of {{subject}} and answers questions the way {{owner_en}} thinks.
+It can only read. It cannot change files or run commands.
+
+## Contents
+
+```
+readme.md              this guide
+Windows/
+  {{alias}}setup.ps1    setup (once)
+  {{alias}}ask.ps1      ask a question
+Linux_Mac/
+  {{alias}}setup.sh     setup (once)
+  {{alias}}ask.sh       ask a question
+```
+
+## Setup (once)
+
+Replace `<your-name>` with your own name.
+It starts with a lowercase letter and uses only lowercase letters, digits and hyphens, up to 32 characters (e.g. {{name_example}}).
+
+### Windows
+
+1. Unzip the file and open the `Windows` folder.
+2. Right-click an empty spot in the folder and choose "Open in Terminal" (or Shift + right-click, "Open PowerShell window here").
+3. Run the following. You do not need to be an administrator.
+
+```
+powershell -ExecutionPolicy Bypass -File .\{{alias}}setup.ps1 <your-name>
+```
+
+### Linux / Mac
+
+1. Unzip the file and move to the `Linux_Mac` folder in a terminal.
+2. Run the following.
+
+```
+bash {{alias}}setup.sh <your-name>
+```
+
+Either way, setup ends by sending one test question through the ask script. When an answer appears, you are ready.
+Do not delete or move the unzipped folder: the ask script is used from there (if you move it, run setup again in the new place).
+Setup only writes `Host {{alias}}` into `~/.ssh/config`. No key and no password are needed. You can run it as often as you like.
+
+On WSL, run the Linux / Mac setup inside WSL (Windows and WSL keep separate ssh settings).
+
+## Asking
+
+Always ask through the ask script.
+
+### Windows
+
+```
+powershell -ExecutionPolicy Bypass -File .\{{alias}}ask.ps1 "summarize the readme's conclusion in 3 lines"
+```
+
+### Linux / Mac
+
+```
+bash {{alias}}ask.sh "summarize the readme's conclusion in 3 lines"
+```
+
+### Let your AI agent ask for you (recommended)
+
+At the end of setup, "Ready. Ask with this command" is followed by a command that includes the location of the ask script.
+Tell your agent about that command like this:
+
+> With the following command you can ask the designer's alter ego (Ghost) of {{topic}}. It is read-only and takes about 20 seconds to answer.
+> (the command shown)
+
+## Example prompts
+
+{{examples_md}}
+
+## Notes
+
+- An answer takes about 20 seconds. No progress is shown meanwhile.
+- Each question starts a new conversation. To follow up, include the earlier question and answer in your question.
+- It works only from the office LAN, and only while {{owner_en}}'s PC is running. If you cannot connect, let {{owner_en}} know.
+- Your name is self-declared. Please use your own name.
+- Questions and answers are recorded on {{owner_en}}'s PC together with your name, to fix the parts of the material that are hard to understand.
+- There is a daily limit on how much it can answer ({{owner_en}}'s personal plan runs it).

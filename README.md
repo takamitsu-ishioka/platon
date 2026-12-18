@@ -39,6 +39,40 @@ echo "readme の結論は？" | scripts/platon_unix_filter.sh <asker_name> <ghos
 質問を Ghost（ghost リポジトリの `bin/ghost_ask.sh`）に渡し、答えを stdout に返します。ヒト・AI・プログラムの、どれからも同じように使えます。  
 ここを通った質問は、誰のものでも「外からの質問」として扱います。名前は自己申告なので、本人かどうかを確かめられないからです。1 回ごとに新しい会話になり、Ghost は前の質問を憶えません。  
 
+### LAN の入口（`lan/`）
+
+同じ LAN の人が、SSH で質問できるようにします（2026-12-18 に Ghost のリポジトリから移しました）。  
+
+- 鍵もパスワードも使いません。LAN 用ポートでは何を送っても `lan/bin/platon_lan_entry.sh` が起動するだけで（sshd の `ForceCommand`）、シェルは得られません。届いた質問は `platon_unix_filter.sh` を通って Ghost に渡ります。  
+- 質問者は `~/.ssh/config` の `SetEnv GHOST_ASKER=<名前>` で名乗ります。名前は自己申告で、LAN に入れる人なら誰でも、どの名前でも名乗れます。Ghost に読ませるものを LAN 内に公開してよい場合だけ使ってください。  
+- 入口には期限（`<expires>`）があり、過ぎると質問を受け付けません。消し忘れても期限の翌日には閉じます。  
+- 答える側（Ghost の読み取り専用ユーザー、公開物、設計者の写し）の準備は、[Ghost の README](https://github.com/takamitsu-ishioka/ghost) の「質問だけする」にあります。  
+
+```bash
+# Ghost Server で（1回だけ）: このリポジトリを $HOME の外に置き、reader が実行できるようにする
+$ git clone <platon repo> /srv/ghost_shares/platon
+$ <ghost>/bin/ghost_reader_user_setup.sh ghost-claude-reader /srv/ghost_shares/platon
+$ /srv/ghost_shares/platon/lan/bin/platon_lan_sshd_setup.sh 2222 /srv/ghost_shares/ghost/bin/ghost_ask.sh /srv/ghost_shares/<name> sonnet /srv/ghost_shares/claude_home 2026-12-31 --dry-run
+$ /srv/ghost_shares/platon/lan/bin/platon_lan_sshd_setup.sh 2222 /srv/ghost_shares/ghost/bin/ghost_ask.sh /srv/ghost_shares/<name> sonnet /srv/ghost_shares/claude_home 2026-12-31
+# WSL2(NAT) なら、出力を管理者 PowerShell に貼る(WSL 再起動のたびに貼り直す)
+$ lan/bin/platon_lan_portproxy_print.sh 2222
+
+# 質問者（Windows）: コマンド1つで ~/.ssh/config への追記と試しの質問まで
+PS> powershell -ExecutionPolicy Bypass -File lan\client\windows\platon_lan_client_setup.ps1 ghost-yamada 192.168.1.10 2222 yamada
+
+# 質問者: 以後はこれだけ(AI エージェントからも同じ)
+PS> ssh ghost-yamada "readme の結論を3行で"
+```
+
+以前の Ghost の入口（`/etc/ssh/sshd_config.d/20-ghost-ask-lan.conf`）が残っていると、`platon_lan_sshd_setup.sh` は何もせずに止まります。先に消してください。  
+
+質問する人に配る zip（準備用・質問用スクリプトと readme、Windows と Linux/Mac）と案内文は、雛形 `lan/client/kit/` と案件ごとの設定 JSON から作ります（書式は `lan/client/kit/params.example.json`、英語版は `params.example.en.json`。社内 IP などを含む設定 JSON は、このリポジトリに置かないでください）。  
+
+```bash
+$ lan/bin/platon_lan_kit_build.sh <params.json> <output_dir> --dry-run
+$ lan/bin/platon_lan_kit_build.sh <params.json> <output_dir>
+```
+
 ## 構成
 
 このリポジトリの直下が、そのまま ChatGPT のスキルの形になっています。  
@@ -48,6 +82,7 @@ echo "readme の結論は？" | scripts/platon_unix_filter.sh <asker_name> <ghos
 | `SKILL.md`、`agents/openai.yaml` | スキルの説明書きと登録情報 |
 | `references/` | データの形式（exchange.md）とインライン再生の手順（inline.md） |
 | `scripts/` | `build.py`（ZIP を作る。データの検査を含む）、`inline.py`（インライン用 HTML を作る）、`media.py`（画像の検査・読み込み）、`platon_unix_filter.sh`（質問の口） |
+| `lan/` | LAN の入口（SSH の設定・入口・質問者に配る一式） |
 | `tests/` | 回帰テスト（`python3 -B -m unittest discover -s tests`、任意で `node tests/player_state.js`、`node tests/player_speech.js`、`node tests/player_audio.js`） |
 | `assets/` | 固定の再生部品（HTML テンプレート、`replay.js`、`style.css`、アイコン） |
 | `aivis_speech/platon_voice_kit/` | 収録音声つきの記録を作る部品（AivisSpeech を使う。再生だけなら不要。[README](aivis_speech/platon_voice_kit/README.md)） |
