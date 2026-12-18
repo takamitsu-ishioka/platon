@@ -7,7 +7,10 @@ PLATON is a tool for making static web pages that stream the log of a conversati
 Optional PNG and SVG diagrams/images attached to an event appear both in playback and in the static transcript.  
 No video and no server are needed. The finished page works just by opening `index.html` in a browser.  
 
-In JibunDev, PLATON is the name of the whole **external-facing system** (the outermost layer of the onion). This repository is the tool for one of its parts, the playback of conversations (the name of the part is not decided yet).  
+In JibunDev, PLATON is the name of the whole **external-facing system** (the outermost layer of the onion). This repository has two of its parts.  
+
+- **PlatonFileInterface**: exchanges files. What exists now is the playback of conversations, which makes a replay page from JSON (most of this README is about it)  
+- **PlatonUnixFilter**: takes a question on stdin and returns the answer on stdout. [Ghost](https://github.com/takamitsu-ishioka/ghost) gives the answer (see "Asking questions" below)  
 
 - Demo: https://takamitsu-ishioka.github.io/survival-strategy/platon/  
 - How it came about (article on note): "PLATON - A 'Moving View' of Reasoning"  
@@ -27,6 +30,15 @@ python3 -B scripts/inline.py <input.json>            # Output HTML for inline pl
 
 The format of the input JSON is described in [references/exchange.md](references/exchange.md). It runs with the Python standard library alone. For input with images, place the image files in `media/` next to the JSON. The inline version embeds them. Existing text-only JSON remains supported.  
 
+## Asking questions (PlatonUnixFilter)
+
+```
+echo "What is the conclusion of the readme?" | scripts/platon_unix_filter.sh <asker_name> <ghost_ask_path> <target_dir> <model> <persona_dir>
+```
+
+It passes the question on stdin to [Ghost](https://github.com/takamitsu-ishioka/ghost) (`bin/ghost_ask.sh`) and returns the answer on stdout. Humans, AIs and programs all use it the same way.  
+Every question that comes through here is treated as a question from outside, whoever asks it, because names are self-declared and cannot be verified. Each question starts a new conversation, and Ghost does not remember earlier ones.  
+
 ## Structure
 
 The top level of this repository is, as it is, in the form of a ChatGPT skill.  
@@ -35,7 +47,7 @@ The top level of this repository is, as it is, in the form of a ChatGPT skill.
 |---|---|
 | `SKILL.md`, `agents/openai.yaml` | The skill's description and registration information |
 | `references/` | The data format (exchange.md) and the inline playback procedure (inline.md) |
-| `scripts/` | `build.py` (creates the ZIP, including data validation), `inline.py` (creates the HTML for inline use) |
+| `scripts/` | `build.py` (creates the ZIP, including data validation), `inline.py` (creates the HTML for inline use), `platon_unix_filter.sh` (the entry for questions) |
 | `tests/` | Regression tests (`python3 -B -m unittest discover -s tests`, optionally `node tests/player_state.js`, `node tests/player_speech.js`, `node tests/player_audio.js`) |
 | `assets/` | Fixed playback components (HTML template, `replay.js`, `style.css`, icons) |
 | `aivis_speech/platon_voice_kit/` | Tools for making a recording with recorded audio (uses AivisSpeech; not needed for playback. [README](aivis_speech/platon_voice_kit/README.en.md)) |

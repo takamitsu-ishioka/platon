@@ -7,7 +7,10 @@ PLATON は、対話や作業のログを文字のまま流し、要所で止め�
 発言には PNG や SVG の図・画像を同梱でき、再生中と静的な対話メモの両方で表示されます。  
 動画も、サーバーも要りません。できたページは、ブラウザで `index.html` を開くだけで動きます。  
 
-JibunDev では、PLATON は**対外の系**（玉ねぎの最外層）全体の名前です。このリポジトリは、その部分の 1 つである「対話の再生」を作る道具です（部分としての名前は未定）。  
+JibunDev では、PLATON は**対外の系**（玉ねぎの最外層）全体の名前です。このリポジトリには、2 つの部分があります。  
+
+- **PlatonFileInterface**: ファイルで受け渡す口。今あるのは「対話の再生」で、JSON から再生ページを作ります（この README の大部分はこの説明）  
+- **PlatonUnixFilter**: 質問を stdin で受け、答えを stdout に返す口。答えるのは [Ghost](https://github.com/takamitsu-ishioka/ghost) です（下の「質問の口」）  
 
 - デモ: https://takamitsu-ishioka.github.io/survival-strategy/platon/  
 - 生まれた経緯（note の記事）: 「PLATON - 推論の「動くビュー」」  
@@ -27,6 +30,15 @@ python3 -B scripts/inline.py <input.json>            # インライン再生用�
 
 入力 JSON の形式は [references/exchange.md](references/exchange.md) にあります。Python の標準ライブラリだけで動きます。画像付きの入力では、JSON の隣の `media/` に画像ファイルを置きます。インライン版では画像も埋め込みます。画像を含まない従来の JSON もそのまま使えます。  
 
+## 質問の口（PlatonUnixFilter）
+
+```
+echo "readme の結論は？" | scripts/platon_unix_filter.sh <asker_name> <ghost_ask_path> <target_dir> <model> <persona_dir>
+```
+
+質問を Ghost（ghost リポジトリの `bin/ghost_ask.sh`）に渡し、答えを stdout に返します。ヒト・AI・プログラムの、どれからも同じように使えます。  
+ここを通った質問は、誰のものでも「外からの質問」として扱います。名前は自己申告なので、本人かどうかを確かめられないからです。1 回ごとに新しい会話になり、Ghost は前の質問を憶えません。  
+
 ## 構成
 
 このリポジトリの直下が、そのまま ChatGPT のスキルの形になっています。  
@@ -35,7 +47,7 @@ python3 -B scripts/inline.py <input.json>            # インライン再生用�
 |---|---|
 | `SKILL.md`、`agents/openai.yaml` | スキルの説明書きと登録情報 |
 | `references/` | データの形式（exchange.md）とインライン再生の手順（inline.md） |
-| `scripts/` | `build.py`（ZIP を作る。データの検査を含む）、`inline.py`（インライン用 HTML を作る）、`media.py`（画像の検査・読み込み） |
+| `scripts/` | `build.py`（ZIP を作る。データの検査を含む）、`inline.py`（インライン用 HTML を作る）、`media.py`（画像の検査・読み込み）、`platon_unix_filter.sh`（質問の口） |
 | `tests/` | 回帰テスト（`python3 -B -m unittest discover -s tests`、任意で `node tests/player_state.js`、`node tests/player_speech.js`、`node tests/player_audio.js`） |
 | `assets/` | 固定の再生部品（HTML テンプレート、`replay.js`、`style.css`、アイコン） |
 | `aivis_speech/platon_voice_kit/` | 収録音声つきの記録を作る部品（AivisSpeech を使う。再生だけなら不要。[README](aivis_speech/platon_voice_kit/README.md)） |
