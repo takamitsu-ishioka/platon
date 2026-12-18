@@ -16,6 +16,8 @@
   const embed=/[?&]embed\b/.test((window.location&&window.location.search)||"");
   if(embed){
     document.documentElement.classList.add("embed");
+    // 埋め込んだページが暗い配色に対応していなければ、こちらも明るい配色にする。白いページに黒い四角が浮かないように
+    try{if(!/dark/.test(window.getComputedStyle(window.parent.document.documentElement).colorScheme||""))document.documentElement.classList.add("light");}catch(_){}
     if(window.ResizeObserver)new window.ResizeObserver(()=>fitFrame()).observe(document.querySelector("main"));
   }
   // 同じサイトに埋め込まれたら、枠の高さを中身に合わせる。読んでいる途中で動かないよう、縮めない。
