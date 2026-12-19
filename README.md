@@ -9,7 +9,7 @@ PLATON は、対話や作業のログを文字のまま流し、要所で止め�
 
 JibunDev では、PLATON は**対外の系**（玉ねぎの最外層）全体の名前です。このリポジトリには、2 つの部分があります。  
 
-- **PlatonFileInterface**: ファイルで受け渡す口。今あるのは「対話の再生」で、JSON から再生ページを作ります（この README の大部分はこの説明）  
+- **PlatonFileInterface**: ファイルで受け渡す口。JSON から再生ページを作る「対話の再生」（この README の大部分はこの説明）と、質問のファイルを受けて答えのファイルを返す口（下の「ファイルで質問する口」）があります  
 - **PlatonUnixFilter**: 質問を stdin で受け、答えを stdout に返す口。答えるのは [Ghost](https://github.com/takamitsu-ishioka/ghost) です（下の「質問の口」）  
 
 - デモ: https://takamitsu-ishioka.github.io/survival-strategy/platon/  
@@ -38,6 +38,19 @@ echo "readme の結論は？" | scripts/platon_unix_filter.sh <asker_name> <ghos
 
 質問を Ghost（ghost リポジトリの `bin/ghost_ask.sh`）に渡し、答えを stdout に返します。ヒト・AI・プログラムの、どれからも同じように使えます。  
 ここを通った質問は、誰のものでも「外からの質問」として扱います。名前は自己申告なので、本人かどうかを確かめられないからです。1 回ごとに新しい会話になり、Ghost は前の質問を憶えません。  
+
+### ファイルで質問する口（PlatonFileInterface の受け）
+
+```
+echo "file:///srv/ghost_exchange/question.txt" | scripts/platon_file_interface.sh <exchange_dir> <asker_name> <ghost_ask_path> <target_dir> <model> <persona_dir>
+```
+
+受け渡しフォルダー（`<exchange_dir>`）に質問のファイルを置き、その URI を教えると、隣に `question.txt.answer.md` ができ、その URI が stdout に返ります。  
+
+- フォルダーは見張りません。URI を教えられたときだけ動きます。  
+- 開くのは、この PC の受け渡しフォルダーの中のファイルだけです（`file://`）。リンクはたどらず、ネットには取りに行きません。  
+- 質問は UTF-8 の文章で、100000 バイトまでです。答えのファイルが既にあれば、上書きせずに断ります。  
+- Ghost へは `platon_unix_filter.sh` を通して渡すので、外からの質問として扱います。  
 
 ### LAN の入口（`lan/`）
 
@@ -81,7 +94,7 @@ $ lan/bin/platon_lan_kit_build.sh <params.json> <output_dir>
 |---|---|
 | `SKILL.md`、`agents/openai.yaml` | スキルの説明書きと登録情報 |
 | `references/` | データの形式（exchange.md）とインライン再生の手順（inline.md） |
-| `scripts/` | `build.py`（ZIP を作る。データの検査を含む）、`inline.py`（インライン用 HTML を作る）、`media.py`（画像の検査・読み込み）、`platon_unix_filter.sh`（質問の口） |
+| `scripts/` | `build.py`（ZIP を作る。データの検査を含む）、`inline.py`（インライン用 HTML を作る）、`media.py`（画像の検査・読み込み）、`platon_unix_filter.sh`（質問の口）、`platon_file_interface.sh`（ファイルで質問する口） |
 | `lan/` | LAN の入口（SSH の設定・入口・質問者に配る一式） |
 | `tests/` | 回帰テスト（`python3 -B -m unittest discover -s tests`、任意で `node tests/player_state.js`、`node tests/player_speech.js`、`node tests/player_audio.js`） |
 | `assets/` | 固定の再生部品（HTML テンプレート、`replay.js`、`style.css`、アイコン） |

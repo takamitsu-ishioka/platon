@@ -9,7 +9,7 @@ No video and no server are needed. The finished page works just by opening `inde
 
 In JibunDev, PLATON is the name of the whole **external-facing system** (the outermost layer of the onion). This repository has two of its parts.  
 
-- **PlatonFileInterface**: exchanges files. What exists now is the playback of conversations, which makes a replay page from JSON (most of this README is about it)  
+- **PlatonFileInterface**: exchanges files. It has the playback of conversations, which makes a replay page from JSON (most of this README is about it), and an entry that takes a question file and returns an answer file (see "Asking with a file" below)  
 - **PlatonUnixFilter**: takes a question on stdin and returns the answer on stdout. [Ghost](https://github.com/takamitsu-ishioka/ghost) gives the answer (see "Asking questions" below)  
 
 - Demo: https://takamitsu-ishioka.github.io/survival-strategy/platon/  
@@ -38,6 +38,19 @@ echo "What is the conclusion of the readme?" | scripts/platon_unix_filter.sh <as
 
 It passes the question on stdin to [Ghost](https://github.com/takamitsu-ishioka/ghost) (`bin/ghost_ask.sh`) and returns the answer on stdout. Humans, AIs and programs all use it the same way.  
 Every question that comes through here is treated as a question from outside, whoever asks it, because names are self-declared and cannot be verified. Each question starts a new conversation, and Ghost does not remember earlier ones.  
+
+### Asking with a file (the receiving side of PlatonFileInterface)
+
+```
+echo "file:///srv/ghost_exchange/question.txt" | scripts/platon_file_interface.sh <exchange_dir> <asker_name> <ghost_ask_path> <target_dir> <model> <persona_dir>
+```
+
+Put a question file in the exchange folder (`<exchange_dir>`) and give its URI. `question.txt.answer.md` appears next to it, and its URI is returned on stdout.  
+
+- The folder is not watched. It acts only when a URI is given.  
+- It opens only files inside the exchange folder on this PC (`file://`). It does not follow links and fetches nothing from the network.  
+- A question is UTF-8 text of up to 100000 bytes. If the answer file already exists, the request is refused and nothing is overwritten.  
+- The question goes to Ghost through `platon_unix_filter.sh`, so it is treated as a question from outside.  
 
 ### The LAN entrance (`lan/`)
 
@@ -81,7 +94,7 @@ The top level of this repository is, as it is, in the form of a ChatGPT skill.
 |---|---|
 | `SKILL.md`, `agents/openai.yaml` | The skill's description and registration information |
 | `references/` | The data format (exchange.md) and the inline playback procedure (inline.md) |
-| `scripts/` | `build.py` (creates the ZIP, including data validation), `inline.py` (creates the HTML for inline use), `platon_unix_filter.sh` (the entry for questions) |
+| `scripts/` | `build.py` (creates the ZIP, including data validation), `inline.py` (creates the HTML for inline use), `platon_unix_filter.sh` (the entry for questions), `platon_file_interface.sh` (the entry for question files) |
 | `lan/` | The LAN entrance (SSH settings, the entrance, the kit for askers) |
 | `tests/` | Regression tests (`python3 -B -m unittest discover -s tests`, optionally `node tests/player_state.js`, `node tests/player_speech.js`, `node tests/player_audio.js`) |
 | `assets/` | Fixed playback components (HTML template, `replay.js`, `style.css`, icons) |
