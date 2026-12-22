@@ -119,6 +119,25 @@ def render_card(data):
     return "".join(f'<meta {kind}="{name}" content="{html.escape(value)}">' for kind, name, value in tags)
 
 
+# A URL in speaker text becomes a link; everything else stays plain text.
+# The same rule is in assets/replay.js (linkParts).
+URL_RE = re.compile(r"https?://[^\s<>\"'\u3000-\uffff]+")
+URL_TRAIL = ".,;:!?)]}"
+
+
+def linkify(text):
+    out, last = [], 0
+    for match in URL_RE.finditer(text):
+        url = match.group(0).rstrip(URL_TRAIL)
+        if len(url) <= len("https://"):
+            continue
+        out.append(html.escape(text[last:match.start()]))
+        out.append('<a href="' + html.escape(url) + '" target="_blank" rel="noopener">' + html.escape(url) + '</a>')
+        last = match.start() + len(url)
+    out.append(html.escape(text[last:]))
+    return "".join(out)
+
+
 def render_audio_credit(data):
     if "audio_credit" not in data:
         return ""
@@ -136,7 +155,7 @@ def render(data, image_sources=None):
         if "commentary" in event:
             annotation = '<h3>' + ui["annotation"] + '</h3><p>' + esc(event["commentary"]) + '</p>'
         memo.append('<section class="turn"><h3>' + esc(event["speaker"]) + ('</h3><p class="strong">' if event.get("strong") else '</h3><p>')
-                    + esc(event["text"]) + '</p>' + render_images(event, image_sources) + annotation + '</section>')
+                    + linkify(event["text"]) + '</p>' + render_images(event, image_sources) + annotation + '</section>')
     decisions = "".join("<li>" + esc(d) + "</li>" for d in data["decisions"])
     if not decisions:
         decisions = "<li>" + ui["no_decisions"] + "</li>"

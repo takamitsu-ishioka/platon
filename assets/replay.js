@@ -244,6 +244,21 @@
     }
     return rows[i]={head,line,images};
   }
+  // A URL in speaker text becomes a link once its line is complete; the same rule is in scripts/build.py (linkify).
+  function fillLine(el,text){
+    if(el.linked===text)return;
+    const re=/https?:\/\/[^\s<>"'\u3000-\uffff]+/g,parts=[];let m,last=0;
+    while((m=re.exec(text))){
+      const url=m[0].replace(/[.,;:!?)\]}]+$/,"");
+      if(url.length<=8)continue;
+      if(m.index>last){const t=document.createElement("span");t.textContent=text.slice(last,m.index);parts.push(t);}
+      const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.textContent=url;parts.push(a);
+      last=m.index+url.length;
+    }
+    if(!parts.length)el.textContent=text;
+    else{if(last<text.length){const t=document.createElement("span");t.textContent=text.slice(last);parts.push(t);}el.replaceChildren(...parts);}
+    el.linked=text;
+  }
   function render(smooth=true){
     const top=screen.scrollTop;
     // Keep already loaded image elements mounted while the current text streams.
@@ -252,14 +267,14 @@
       for(let i=0;i<=index;i++){
         const e=events[i],r=rowFor(i),past=i<index;
         r.head.classList.toggle("past",past);r.line.classList.toggle("past",past);
-        if(past)r.line.textContent=e.text;
+        if(past)fillLine(r.line,e.text);
         children.push(r.head,r.line);
         if(r.images){r.images.hidden=!past;children.push(r.images);}
       }
       screen.replaceChildren(...children);renderedIndex=index;
     }
     const e=events[index],r=rowFor(index),letters=Array.from(e.text);
-    r.line.textContent=letters.slice(0,chars).join("");
+    if(chars>=letters.length)fillLine(r.line,e.text);else{r.line.linked=null;r.line.textContent=letters.slice(0,chars).join("");}
     if(r.images)r.images.hidden=picture===0;
     const wasHidden=bubble.hidden;
     bubble.hidden=!(notes.checked&&noteShown&&e.commentary);

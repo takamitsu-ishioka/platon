@@ -4,7 +4,7 @@ import html
 import json
 import sys
 from pathlib import Path
-from build import ASSETS, UI, render, render_audio_credit, render_images, serialize, validate
+from build import ASSETS, UI, linkify, render, render_audio_credit, render_images, serialize, validate
 from media import inline_audio, inline_sources, load_audio, load_images
 
 # Headings of the two collapsed parts, per page language.
@@ -25,7 +25,7 @@ def fragment(data, root=None):
     document = render(data, sources)
     player = '<section id="replay">' + document.split('<section id="replay">', 1)[1].split('</section>', 1)[0] + '</section>'
     first = data["events"][0]
-    fallback = '<div class="speaker">' + html.escape(first["speaker"]) + '</div><div class="line">' + html.escape(first["text"]) + '</div>' + render_images(first, sources)
+    fallback = '<div class="speaker">' + html.escape(first["speaker"]) + '</div><div class="line">' + linkify(first["text"]) + '</div>' + render_images(first, sources)
     player = player.replace('aria-label="' + ui["screen"] + '"></div>', 'aria-label="' + ui["screen"] + '">' + fallback + '</div>', 1)
     # Avoid executable markup in user-derived JSON embedded inside a script tag.
     inline_events = copy.deepcopy(data["events"])
